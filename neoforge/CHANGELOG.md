@@ -1,5 +1,9 @@
 # Re-Etched for NeoForge
 
+## 4.3.1-beta.4
+
+- Fixed a client crash when inserting an etched disc into a jukebox with the Amendments jukebox remodel enabled. You can keep the remodel and disc spinning enabled. Existing discs retain their colors and label patterns.
+
 ## 4.3.1-beta.3
 
 - Jukeboxes, album jukeboxes, boomboxes and radios now tell you when SoundCloud offers only protected streams for a track and suggest choosing another recording. Tracks with a supported MP3 or AAC stream still play normally.
