@@ -1,7 +1,8 @@
 package gg.moonflower.etched.smoke;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import gg.moonflower.etched.common.item.EtchedMusicDiscItem;
-import gg.moonflower.etched.common.item.EtchedMusicDiscItem.LabelPattern;
+import gg.moonflower.etched.common.component.DiscAppearanceComponent.LabelPattern;
 import gg.moonflower.etched.neoforge.Etched;
 import gg.moonflower.etched.client.screen.EditMusicLabelScreen;
 import gg.moonflower.etched.common.item.ComplexMusicLabelItem;
@@ -10,11 +11,15 @@ import java.util.Map;
 import java.util.HashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.DyedItemColor;
+import net.neoforged.fml.ModList;
 
 final class DiscModelSmoke {
     static void run(Minecraft client) {
@@ -30,9 +35,11 @@ final class DiscModelSmoke {
         blank.set(DataComponents.DYED_COLOR, new DyedItemColor(0x102030, true));
         checkColor(client, blank, 0, 0xFF102030);
         ItemStack disc = Etched.ETCHED_MUSIC_DISC.toStack();
+        checkAmendmentsRenderer(client, disc);
         EtchedMusicDiscItem.setColor(disc, 0x123456, 0xABCDEF, 0xC0FFEE);
         for (LabelPattern pattern : LabelPattern.values()) {
             EtchedMusicDiscItem.setPattern(disc, pattern);
+            checkAmendmentsRenderer(client, disc);
             String label = "etched:item/" + pattern.getSerializedName() + "_label";
             Map<Integer, String> expected = pattern == LabelPattern.GOLD
                     ? Map.of(0, "etched:item/etched_music_disc", 1, label)
@@ -41,6 +48,21 @@ final class DiscModelSmoke {
             checkColor(client, disc, 0, 0xFF123456);
             checkColor(client, disc, 1, pattern == LabelPattern.GOLD ? -1 : 0xFFABCDEF);
             checkColor(client, disc, 2, pattern == LabelPattern.GOLD ? -1 : 0xFFC0FFEE);
+        }
+    }
+
+    // Exercise the real optional renderer without a compile-time dependency on Amendments.
+    private static void checkAmendmentsRenderer(Minecraft client, ItemStack disc) {
+        if (!ModList.get().isLoaded("amendments")) return;
+        try {
+            var renderer = Class.forName("net.mehvahdjukaar.amendments.integration.EtchedCompat");
+            var draw = renderer.getMethod("drawDisc", ItemStack.class, PoseStack.class,
+                    MultiBufferSource.class, int.class, int.class);
+            var buffers = client.renderBuffers().bufferSource();
+            draw.invoke(null, disc, new PoseStack(), buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+            buffers.endBatch();
+        } catch (ReflectiveOperationException failure) {
+            throw new AssertionError("Amendments could not render an etched disc", failure);
         }
     }
 

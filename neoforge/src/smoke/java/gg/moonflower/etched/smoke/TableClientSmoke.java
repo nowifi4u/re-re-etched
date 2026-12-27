@@ -2,7 +2,7 @@ package gg.moonflower.etched.smoke;
 
 import gg.moonflower.etched.client.screen.EtchingScreen;
 import gg.moonflower.etched.common.item.EtchedMusicDiscItem;
-import gg.moonflower.etched.common.item.EtchedMusicDiscItem.LabelPattern;
+import gg.moonflower.etched.common.component.DiscAppearanceComponent.LabelPattern;
 import gg.moonflower.etched.neoforge.Etched;
 import gg.moonflower.etched.mixin.client.GuiAccessor;
 import gg.moonflower.etched.smoke.TableWorldSmoke.Recording;

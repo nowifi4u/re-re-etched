@@ -4,6 +4,7 @@ import com.mojang.datafixers.util.Pair;
 import gg.moonflower.etched.api.record.TrackData;
 import gg.moonflower.etched.client.radio.RadioCancellation;
 import net.minecraft.network.chat.Component;
+import gg.moonflower.etched.common.component.DiscAppearanceComponent.LabelPattern;
 import gg.moonflower.etched.common.item.*;
 import gg.moonflower.etched.neoforge.Etched;
 import net.minecraft.resources.ResourceLocation;
@@ -131,7 +132,7 @@ public class EtchingMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int index) {
-        if (index >= 0 && index < EtchedMusicDiscItem.LabelPattern.values().length) {
+        if (index >= 0 && index < LabelPattern.values().length) {
             this.labelIndex.set(index);
             this.setupResultSlot();
             return true;
@@ -239,7 +240,7 @@ public class EtchingMenu extends AbstractContainerMenu {
             secondary = ComplexMusicLabelItem.getSecondaryColor(label);
         }
         EtchedMusicDiscItem.setColor(output, body, primary, secondary);
-        EtchedMusicDiscItem.setPattern(output, EtchedMusicDiscItem.LabelPattern.values()[labelIndex.get()]);
+        EtchedMusicDiscItem.setPattern(output, LabelPattern.values()[labelIndex.get()]);
         return output;
     }
 

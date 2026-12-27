@@ -2,7 +2,7 @@ package gg.moonflower.etched.smoke;
 
 import gg.moonflower.etched.common.item.ComplexMusicLabelItem;
 import gg.moonflower.etched.common.item.EtchedMusicDiscItem;
-import gg.moonflower.etched.common.item.EtchedMusicDiscItem.LabelPattern;
+import gg.moonflower.etched.common.component.DiscAppearanceComponent.LabelPattern;
 import gg.moonflower.etched.neoforge.Etched;
 import java.util.List;
 import net.minecraft.core.BlockPos;

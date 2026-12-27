@@ -41,6 +41,7 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.neoforge.registries.DeferredBlock;
+import gg.moonflower.etched.common.component.DiscAppearanceComponent;
 import gg.moonflower.etched.common.item.EtchedMusicDiscItem;
 import gg.moonflower.etched.common.item.MusicLabelItem;
 import gg.moonflower.etched.common.item.ComplexMusicLabelItem;
@@ -134,8 +135,8 @@ public final class Etched {
                     .networkSynchronized(ItemContainerContents.STREAM_CODEC));
     public static final Supplier<DataComponentType<DiscRecording>> RECORDING =
             COMPONENTS.registerComponentType("recording", builder -> builder.persistent(DiscRecording.CODEC));
-    public static final Supplier<DataComponentType<DiscAppearance>> DISC_APPEARANCE =
-            COMPONENTS.registerComponentType("disc_appearance", builder -> builder.persistent(DiscAppearance.CODEC));
+    public static final Supplier<DataComponentType<DiscAppearanceComponent>> DISC_APPEARANCE =
+            COMPONENTS.registerComponentType("disc_appearance", builder -> builder.persistent(DiscAppearanceComponent.CODEC));
     public static final Supplier<DataComponentType<LabelText>> LABEL_TEXT =
             COMPONENTS.registerComponentType("label_text", builder -> builder.persistent(LabelText.CODEC));
     public static final Supplier<DataComponentType<LabelColors>> LABEL_COLORS =

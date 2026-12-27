@@ -2,7 +2,7 @@ package gg.moonflower.etched.client.screen;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import gg.moonflower.etched.common.item.ComplexMusicLabelItem;
-import gg.moonflower.etched.common.item.EtchedMusicDiscItem;
+import gg.moonflower.etched.common.component.DiscAppearanceComponent.LabelPattern;
 import gg.moonflower.etched.common.item.MusicLabelItem;
 import gg.moonflower.etched.common.menu.EtchingMenu;
 import gg.moonflower.etched.common.network.play.EtchLocalSoundPacket;
@@ -171,7 +171,7 @@ public class EtchingScreen extends AbstractContainerScreen<EtchingMenu> implemen
             return;
         }
 
-        EtchedMusicDiscItem.LabelPattern pattern = EtchedMusicDiscItem.LabelPattern.values()[index];
+        LabelPattern pattern = LabelPattern.values()[index];
         int primaryLabelColor = 0xFFFFFF;
         int secondaryLabelColor = primaryLabelColor;
         if (this.labelStack.getItem() instanceof MusicLabelItem) {

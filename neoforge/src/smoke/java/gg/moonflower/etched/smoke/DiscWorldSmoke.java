@@ -2,7 +2,7 @@ package gg.moonflower.etched.smoke;
 
 import gg.moonflower.etched.api.record.TrackData;
 import gg.moonflower.etched.common.item.EtchedMusicDiscItem;
-import gg.moonflower.etched.common.item.EtchedMusicDiscItem.LabelPattern;
+import gg.moonflower.etched.common.component.DiscAppearanceComponent.LabelPattern;
 import gg.moonflower.etched.neoforge.Etched;
 import io.netty.buffer.Unpooled;
 import java.util.Arrays;

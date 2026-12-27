@@ -3,25 +3,21 @@ package gg.moonflower.etched.common.item;
 import gg.moonflower.etched.client.radio.source.BandcampRadioSourceResolver;
 import gg.moonflower.etched.client.radio.source.SoundCloudRadioSourceResolver;
 import java.net.URI;
-import com.mojang.serialization.Codec;
 import gg.moonflower.etched.api.record.TrackData;
-import gg.moonflower.etched.neoforge.DiscAppearance;
+import gg.moonflower.etched.common.component.DiscAppearanceComponent;
+import gg.moonflower.etched.common.component.DiscAppearanceComponent.LabelPattern;
 import gg.moonflower.etched.neoforge.DiscRecording;
 import gg.moonflower.etched.neoforge.Etched;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.Stream;
 import net.minecraft.ChatFormatting;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.Nullable;
 
 public class EtchedMusicDiscItem extends Item {
@@ -68,8 +64,8 @@ public class EtchedMusicDiscItem extends Item {
         else stack.set(Etched.RECORDING.get(), new DiscRecording(List.of(tracks)));
     }
 
-    private static DiscAppearance appearance(ItemStack stack) {
-        return stack.getOrDefault(Etched.DISC_APPEARANCE.get(), DiscAppearance.DEFAULT);
+    private static DiscAppearanceComponent appearance(ItemStack stack) {
+        return stack.getOrDefault(Etched.DISC_APPEARANCE.get(), DiscAppearanceComponent.DEFAULT);
     }
 
     public static int getDiscColor(ItemStack stack) { return appearance(stack).disc(); }
@@ -78,12 +74,12 @@ public class EtchedMusicDiscItem extends Item {
     public static LabelPattern getPattern(ItemStack stack) { return appearance(stack).pattern(); }
 
     public static void setColor(ItemStack stack, int disc, int primary, int secondary) {
-        stack.set(Etched.DISC_APPEARANCE.get(), new DiscAppearance(disc, primary, secondary, getPattern(stack)));
+        stack.set(Etched.DISC_APPEARANCE.get(), new DiscAppearanceComponent(disc, primary, secondary, getPattern(stack)));
     }
 
     public static void setPattern(ItemStack stack, @Nullable LabelPattern pattern) {
-        DiscAppearance old = appearance(stack);
-        stack.set(Etched.DISC_APPEARANCE.get(), new DiscAppearance(old.disc(), old.primary(), old.secondary(),
+        DiscAppearanceComponent old = appearance(stack);
+        stack.set(Etched.DISC_APPEARANCE.get(), new DiscAppearanceComponent(old.disc(), old.primary(), old.secondary(),
                 pattern == null ? LabelPattern.FLAT : pattern));
     }
 
@@ -113,53 +109,5 @@ public class EtchedMusicDiscItem extends Item {
         if (SoundCloudRadioSourceResolver.supportsPage(page))
             return Component.translatable("sound_source.etched.sound_cloud").withStyle(style -> style.withColor(0xFF5500));
         return null;
-    }
-
-    public enum LabelPattern implements StringRepresentable {
-
-        FLAT, CROSS, EYE, PARALLEL, STAR, GOLD(true);
-
-        public static final Codec<LabelPattern> CODEC = StringRepresentable.fromEnum(LabelPattern::values).orElse(FLAT);
-
-        @Override
-        public String getSerializedName() { return name().toLowerCase(Locale.ROOT); }
-
-        private final boolean simple;
-        private final Pair<ResourceLocation, ResourceLocation> textures;
-
-        LabelPattern() {
-            this(false);
-        }
-
-        LabelPattern(boolean simple) {
-            this.simple = simple;
-
-            String name = this.name().toLowerCase(Locale.ROOT);
-            this.textures = Pair.of(
-                    ResourceLocation.fromNamespaceAndPath("etched", "textures/item/" + name + "_label" + (simple ? "" : "_top") + ".png"),
-                    ResourceLocation.fromNamespaceAndPath("etched", "textures/item/" + name + "_label" + (simple ? "" : "_bottom") + ".png")
-            );
-        }
-
-        /**
-         * @return A pair of {@link ResourceLocation} for a top and bottom texture. If the pattern is simple, both locations are the same.
-         */
-        public Pair<ResourceLocation, ResourceLocation> getTextures() {
-            return this.textures;
-        }
-
-        /**
-         * @return Whether the label pattern supports two colors.
-         */
-        public boolean isSimple() {
-            return this.simple;
-        }
-
-        /**
-         * @return Whether this label can be colored
-         */
-        public boolean isColorable() {
-            return this != GOLD;
-        }
     }
 }
