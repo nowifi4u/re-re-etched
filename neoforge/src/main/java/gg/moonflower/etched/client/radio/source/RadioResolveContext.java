@@ -5,6 +5,7 @@ import gg.moonflower.etched.client.radio.net.DefaultRadioNetworkPolicy;
 import gg.moonflower.etched.client.radio.net.RadioHttpTransport;
 import gg.moonflower.etched.client.radio.net.RadioHttpTransportImpl;
 import gg.moonflower.etched.client.radio.net.RadioNetworkPolicy;
+import gg.moonflower.etched.client.radio.net.YandexMusicTransport;
 import gg.moonflower.etched.neoforge.Etched;
 import net.minecraft.client.Minecraft;
 
@@ -31,6 +32,7 @@ public record RadioResolveContext(RadioHttpTransport transport, RadioNetworkPoli
     public static RadioSourceProgramResolver createResolver(boolean disc) {
         return new CompositeRadioSourceResolver(List.of(
                 new YouTubeRadioSourceResolver(),
+                new YandexMusicRadioSourceResolver(YandexMusicTransport::playback),
                 new SoundCloudRadioSourceResolver(), new BandcampRadioSourceResolver(),
                 new DirectRadioSourceResolver(disc)));
     }

@@ -251,7 +251,7 @@ public class EtchingMenu extends AbstractContainerMenu {
         DiscUrlCheck.check(remote, pending).whenCompleteAsync((result, failure) -> {
             if (check != pending || player.containerMenu != this || !stillValid(player)) return;
             checked = failure == null ? result : DiscUrlCheck.Result.REJECTED;
-            if (!checked.accepted()) player.displayClientMessage(Component.translatable("screen.etched.etching_table.error.invalid_url"), true);
+            if (!checked.accepted()) player.displayClientMessage(Component.translatable(checked.error()), true);
             setupResultSlot();
             broadcastChanges();
         }, player.getServer());

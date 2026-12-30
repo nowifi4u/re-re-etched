@@ -28,6 +28,9 @@ public final class RadioStatusMessages {
     public static Component forRecordFailure(Component title, @Nullable Throwable cause) {
         var failure = RadioReconnectPolicy.classifyCause(cause).orElse(null);
         if (failure != null && (failure.code() == RadioFailure.Code.SOUNDCLOUD_PROTECTED
+                || failure.code() == RadioFailure.Code.YANDEX_REGION
+                || failure.code() == RadioFailure.Code.YANDEX_AUTH
+                || failure.code() == RadioFailure.Code.YANDEX_UNAVAILABLE
                 || failure.code() == RadioFailure.Code.YOUTUBE_DISABLED
                 || failure.code() == RadioFailure.Code.YOUTUBE_SIGN_IN
                 || failure.code() == RadioFailure.Code.YOUTUBE_FAILED)) {
@@ -42,6 +45,9 @@ public final class RadioStatusMessages {
         }
         String suffix = switch (failure.code()) {
             case SOUNDCLOUD_PROTECTED -> "soundcloud_protected";
+            case YANDEX_REGION -> "yandex_region";
+            case YANDEX_AUTH -> "yandex_auth";
+            case YANDEX_UNAVAILABLE -> "yandex_unavailable";
             case YOUTUBE_DISABLED -> "youtube_disabled";
             case YOUTUBE_SIGN_IN -> "youtube_sign_in";
             case YOUTUBE_FAILED -> "youtube_failed";

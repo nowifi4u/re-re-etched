@@ -1,5 +1,14 @@
 # Third-Party Notices
 
+## Yandex Music support for NeoForge
+
+The provider adapts the Java implementation from
+[BazZziliuS/etched, revision b588c4b](https://github.com/BazZziliuS/etched/blob/b588c4b778c8394c457e258e7cb510005b8cca26/src/main/java/gg/moonflower/etched/common/sound/download/YandexMusicSource.java)
+under the [GNU General Public License, version 3](https://github.com/BazZziliuS/etched/blob/b588c4b778c8394c457e258e7cb510005b8cca26/LICENSE).
+The NeoForge adaptation uses the Re-Etched radio transport, resolves tracks
+on demand, and keeps optional account credentials in a client-only file.
+No assets or language files were copied from that fork.
+
 ## Original Etched
 
 Re-Etched is an unofficial fork of Etched 3.0.4.

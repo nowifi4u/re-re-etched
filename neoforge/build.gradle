@@ -63,6 +63,7 @@ sourceSets.test.java {
     include 'gg/moonflower/etched/api/record/TrackDataCharacterizationTest.java'
     include 'gg/moonflower/etched/common/network/play/LabelEditCodecTest.java'
     include 'gg/moonflower/etched/common/youtube/*Test.java', radioPackage + 'source/YouTube*Test.java'
+    include radioPackage + 'source/Yandex*Test.java', radioPackage + 'net/Yandex*Test.java'
 }
 sourceSets.test.resources.srcDir '../src/test/resources'
 sourceSets { smoke }

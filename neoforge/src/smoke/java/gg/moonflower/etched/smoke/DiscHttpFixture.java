@@ -76,6 +76,7 @@ final class DiscHttpFixture {
                         {"artist":"A","current":{"type":"album","title":"Pair"},"trackinfo":[
                           {"title":"First","title_link":"/track/first"},{"artist":"B","title":"Second","title_link":"/track/second"}]}
                         """);
+                YandexMusicFixture.album();
                 SoundCloudRadioFixture.discMetadata();
                 stallUntilClosed(listener, () -> pendingOpen = true);
                 pendingClosed = true;

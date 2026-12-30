@@ -2,6 +2,7 @@ package gg.moonflower.etched.common.item;
 
 import gg.moonflower.etched.client.radio.source.BandcampRadioSourceResolver;
 import gg.moonflower.etched.client.radio.source.SoundCloudRadioSourceResolver;
+import gg.moonflower.etched.client.radio.source.YandexMusicRadioSourceResolver;
 import gg.moonflower.etched.common.youtube.YouTubeLink;
 import java.net.URI;
 import gg.moonflower.etched.api.record.TrackData;
@@ -109,6 +110,8 @@ public class EtchedMusicDiscItem extends Item {
         if (video.isPresent())
             return Component.literal(video.get().music() ? "YouTube Music" : "YouTube")
                     .withStyle(style -> style.withColor(0xFF4444));
+        if (YandexMusicRadioSourceResolver.supportsPage(page))
+            return Component.translatable("sound_source.etched.yandex_music").withStyle(style -> style.withColor(0xFFCC00));
         if (BandcampRadioSourceResolver.supportsPage(page))
             return Component.translatable("sound_source.etched.bandcamp").withStyle(style -> style.withColor(0x477987));
         if (SoundCloudRadioSourceResolver.supportsPage(page))

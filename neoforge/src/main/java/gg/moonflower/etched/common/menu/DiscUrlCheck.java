@@ -7,6 +7,10 @@ import gg.moonflower.etched.client.radio.net.RadioHttpRequest;
 import gg.moonflower.etched.client.radio.net.RadioHttpTransportImpl;
 import gg.moonflower.etched.client.radio.source.BandcampRadioSourceResolver;
 import gg.moonflower.etched.client.radio.source.SoundCloudRadioSourceResolver;
+import gg.moonflower.etched.client.radio.source.YandexMusicRadioSourceResolver;
+import gg.moonflower.etched.client.radio.source.DiscTrackMetadata;
+import gg.moonflower.etched.client.radio.source.RadioSourceException;
+import gg.moonflower.etched.client.radio.RadioFailure;
 import gg.moonflower.etched.client.radio.source.RadioResolveContext;
 import gg.moonflower.etched.client.radio.source.RadioResolveLimits;
 import gg.moonflower.etched.common.youtube.YouTubeLink;
@@ -31,13 +35,17 @@ final class DiscUrlCheck {
             "audio/wav", "audio/x-wav", "application/octet-stream", "application/binary");
     private static final ThreadPoolExecutor workers = new ThreadPoolExecutor(2, 4, 30, TimeUnit.SECONDS,
             new ArrayBlockingQueue<>(16), Thread.ofPlatform().daemon().name("Etched disc URL check ", 0).factory());
-    record Result(boolean accepted, List<TrackData> tracks) {
-        static final Result REJECTED = new Result(false, List.of());
-        static final Result DIRECT = new Result(true, List.of());
+    record Result(List<TrackData> tracks, String error) {
+        static final Result REJECTED = new Result(List.of(), "screen.etched.etching_table.error.invalid_url");
+        static final Result YANDEX_REGION = new Result(List.of(), "screen.etched.etching_table.error.yandex_region");
+        static final Result DIRECT = new Result(List.of(), null);
+
+        boolean accepted() { return error == null; }
     }
 
     private static final BandcampRadioSourceResolver bandcamp = new BandcampRadioSourceResolver();
     private static final SoundCloudRadioSourceResolver soundCloud = new SoundCloudRadioSourceResolver();
+    private static final YandexMusicRadioSourceResolver yandex = new YandexMusicRadioSourceResolver();
     private static final DefaultRadioNetworkPolicy policy = new DefaultRadioNetworkPolicy(Etched.ALLOW_PRIVATE_ETCHING_HOSTS::get);
     private static final RadioHttpTransportImpl transport = new RadioHttpTransportImpl(Proxy.NO_PROXY,
             policy,
@@ -54,21 +62,26 @@ final class DiscUrlCheck {
                     if (video.isEmpty()) return Result.REJECTED;
                     try {
                         var entry = YouTubeMetadata.read(video.get(), transport, cancellation);
-                        return new Result(true, List.of(new TrackData(entry.page().toString(),
-                                entry.artist(), Component.literal(entry.title()))));
+                        return new Result(List.of(new TrackData(entry.page().toString(),
+                                entry.artist(), Component.literal(entry.title()))), null);
                     } catch (IOException failure) {
                         return Result.REJECTED;
                     }
                 }
                 boolean isBandcamp = bandcamp.supports(uri);
-                if (isBandcamp || soundCloud.supports(uri)) {
+                boolean isYandex = yandex.supports(uri);
+                if (isYandex || isBandcamp || soundCloud.supports(uri)) {
                     var context = new RadioResolveContext(transport, policy, cancellation, RadioResolveLimits.DEFAULT);
                     try {
-                        var metadata = isBandcamp ? bandcamp.readDiscMetadata(uri, context) : soundCloud.readDiscMetadata(uri, context);
+                        List<DiscTrackMetadata> metadata;
+                        if (isYandex) metadata = yandex.readDiscMetadata(uri, context);
+                        else if (isBandcamp) metadata = bandcamp.readDiscMetadata(uri, context);
+                        else metadata = soundCloud.readDiscMetadata(uri, context);
                         var tracks = metadata.stream().map(entry ->
                                 new TrackData(entry.page().toString(), entry.artist(), Component.literal(entry.title()))).toList();
-                        return new Result(true, tracks);
-                    } catch (IOException failure) {
+                        return new Result(tracks, null);
+                    } catch (RadioSourceException failure) {
+                        if (failure.code() == RadioFailure.Code.YANDEX_REGION) return Result.YANDEX_REGION;
                         return Result.REJECTED;
                     }
                 }

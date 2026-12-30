@@ -151,6 +151,7 @@ public final class Etched {
     public static final ModConfigSpec.BooleanValue ALLOW_PRIVATE_ETCHING_HOSTS;
     public static final YouTubeConfig YOUTUBE;
     public static final YouTubeConfig CLIENT_YOUTUBE;
+    public static final ModConfigSpec.BooleanValue YANDEX_USE_OAUTH;
     public static final ModConfigSpec.BooleanValue SHOW_NOTES;
     public static final ModConfigSpec.BooleanValue FORCE_STEREO;
     public static final ModConfigSpec.BooleanValue ALLOW_PRIVATE_NETWORK_STATIONS;
@@ -184,6 +185,11 @@ public final class Etched {
                 .define("Allow Private Network Stations", false);
         client.pop();
         CLIENT_YOUTUBE = new YouTubeConfig(client, true);
+        client.push("Yandex Music");
+        YANDEX_USE_OAUTH = client.comment("Use your private config/etched-yandex-token.txt for Yandex Music playback.",
+                "Only enable this on trusted servers. Leave off for anonymous access.")
+                .define("useYandexOAuth", false);
+        client.pop();
         CLIENT_CONFIG = client.build();
     }
 

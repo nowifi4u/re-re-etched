@@ -6,6 +6,7 @@ import gg.moonflower.etched.client.radio.net.RadioHttpRequest;
 import gg.moonflower.etched.client.radio.source.BandcampRadioSourceResolver;
 import gg.moonflower.etched.client.radio.source.RadioResolveContext;
 import gg.moonflower.etched.client.radio.source.SoundCloudRadioSourceResolver;
+import gg.moonflower.etched.client.radio.source.YandexMusicRadioSourceResolver;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -33,6 +34,7 @@ public final class ProviderArtwork {
     private static final ResourceLocation OVERLAY = ResourceLocation.fromNamespaceAndPath("etched", "textures/item/album_cover_overlay.png");
     private static final BandcampRadioSourceResolver BANDCAMP = new BandcampRadioSourceResolver();
     private static final SoundCloudRadioSourceResolver SOUNDCLOUD = new SoundCloudRadioSourceResolver();
+    private static final YandexMusicRadioSourceResolver YANDEX = new YandexMusicRadioSourceResolver();
     private static final int MAX_BYTES = 4 * 1024 * 1024;
     private static final ThreadPoolExecutor workers = new ThreadPoolExecutor(2, 2, 30, TimeUnit.SECONDS,
             new ArrayBlockingQueue<>(32), Thread.ofPlatform().daemon().name("Etched album art ", 0).factory());
@@ -58,7 +60,8 @@ public final class ProviderArtwork {
             return fallback;
         }
         boolean bandcamp = BANDCAMP.supports(page);
-        if (!bandcamp && !SOUNDCLOUD.supports(page)) return fallback;
+        boolean yandex = YandexMusicRadioSourceResolver.supportsPage(page);
+        if (!bandcamp && !yandex && !SOUNDCLOUD.supports(page)) return fallback;
         var existing = covers.get(page);
         if (existing != null && System.nanoTime() < existing.retryAt) return existing.model == null ? fallback : existing.model;
         if (existing == null && covers.size() >= 128) covers.pollFirstEntry().getValue().release();
@@ -73,7 +76,10 @@ public final class ProviderArtwork {
                 NativeImage result = null;
                 try {
                     context.cancellation().throwIfCancelled();
-                    Optional<URI> art = bandcamp ? BANDCAMP.discArtwork(page, context) : SOUNDCLOUD.discArtwork(page, context);
+                    Optional<URI> art;
+                    if (yandex) art = YANDEX.discArtwork(page, context);
+                    else if (bandcamp) art = BANDCAMP.discArtwork(page, context);
+                    else art = SOUNDCLOUD.discArtwork(page, context);
                     if (art.isPresent()) result = download(art.get(), context, resources, directory);
                 } catch (IOException | RuntimeException failure) {
                     if (!entry.cancel.isCancelled()) com.mojang.logging.LogUtils.getLogger().debug("Could not load {} album art", page.getHost(), failure);

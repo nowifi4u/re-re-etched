@@ -139,11 +139,11 @@ public final class SoundCloudRadioFixture {
         text(path, "application/json", "{\"url\":\"" + localUrl(media) + "\"}");
     }
 
-    private static void text(String path, String type, String body) throws IOException {
+    static void text(String path, String type, String body) throws IOException {
         DirectRadioClientSmoke.serveResponse(listener, path, "200 OK", type, body.getBytes(StandardCharsets.UTF_8));
     }
 
-    private static void file(String path, String type, String resource) throws IOException {
+    static void file(String path, String type, String resource) throws IOException {
         try (var input = Objects.requireNonNull(SoundCloudRadioFixture.class.getResourceAsStream(resource), resource)) {
             DirectRadioClientSmoke.serveResponse(listener, path, "200 OK", type, input.readAllBytes());
         }

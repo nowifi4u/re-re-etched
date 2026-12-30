@@ -69,6 +69,7 @@ final class TableWorldSmoke {
     enum Recording {
         LOCAL(8, ""), MP3(19, DiscHttpFixture.MP3_PATH), VORBIS(21, DiscHttpFixture.VORBIS_PATH),
         WAV(23, DiscHttpFixture.WAV_PATH), BANDCAMP(25, DiscHttpFixture.BANDCAMP_PATH), BANDCAMP_ALBUM(0, DiscHttpFixture.ALBUM_PATH),
+        YANDEX_ALBUM(6, YandexMusicFixture.ALBUM),
         SOUNDCLOUD(2, SoundCloudRadioFixture.SINGLE_URL), SOUNDCLOUD_SET(4, SoundCloudRadioFixture.SET_URL);
 
         final int slot;
@@ -84,7 +85,7 @@ final class TableWorldSmoke {
         }
 
         String url() {
-            if (this == SOUNDCLOUD || this == SOUNDCLOUD_SET) return path;
+            if (this == SOUNDCLOUD || this == SOUNDCLOUD_SET || this == YANDEX_ALBUM) return path;
             return (this == BANDCAMP || this == BANDCAMP_ALBUM ? DiscHttpFixture.bandcampBase : DiscHttpFixture.base) + path;
         }
     }
@@ -130,14 +131,28 @@ final class TableWorldSmoke {
         var barrel = recording.storage(level);
         var reference = barrel.getItem(recording.slot + 1).get(DataComponents.CUSTOM_NAME);
         var disc = barrel.getItem(recording.slot);
-        if (recording == Recording.BANDCAMP_ALBUM || recording == Recording.SOUNDCLOUD_SET) {
+        if (recording == Recording.BANDCAMP_ALBUM || recording == Recording.SOUNDCLOUD_SET || recording == Recording.YANDEX_ALBUM) {
             var tooltip = new java.util.ArrayList<net.minecraft.network.chat.Component>();
             disc.getItem().appendHoverText(disc, net.minecraft.world.item.Item.TooltipContext.of(level), tooltip,
                     net.minecraft.world.item.TooltipFlag.Default.NORMAL);
-            var brand = recording == Recording.SOUNDCLOUD_SET ? "sound_source.etched.sound_cloud" : "sound_source.etched.bandcamp";
+            var brand = switch (recording) {
+                case SOUNDCLOUD_SET -> "sound_source.etched.sound_cloud";
+                case YANDEX_ALBUM -> "sound_source.etched.yandex_music";
+                default -> "sound_source.etched.bandcamp";
+            };
             var album = net.minecraft.network.chat.Component.translatable("item.etched.etched_music_disc.album");
             check(tooltip.size() == 2 && tooltip.get(1).getString().equals("  " +
                     net.minecraft.network.chat.Component.translatable(brand).getString() + " " + album.getString()), "provider and album tooltip");
+        }
+        if (recording == Recording.YANDEX_ALBUM) {
+            var entries = disc.get(Etched.RECORDING.get()).entries();
+            check(reference.getString().equals(recording.path)
+                    && entries.stream().map(t -> t.url()).toList().equals(List.of(recording.path,
+                            recording.path + "/track/41", recording.path + "/track/42"))
+                    && entries.stream().map(t -> t.artist()).toList().equals(List.of("Duo", "A", "B"))
+                    && entries.stream().map(t -> t.title().getString()).toList().equals(List.of("Pair", "Start", "Finish")),
+                    "restored Yandex Music album pages and credits");
+            return;
         }
         if (recording == Recording.SOUNDCLOUD_SET) {
             var entries = disc.get(Etched.RECORDING.get()).entries();

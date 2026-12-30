@@ -1,5 +1,9 @@
 # Re-Etched
 
+**[Yandex Music on NeoForge 1.21.1](neoforge/YANDEX_MUSIC.md)** works with
+the standard JAR on both the server and clients. The bundled builds below
+include the same Yandex provider.
+
 **Private NeoForge 1.21.1 build** — [YouTube and YouTube Music setup](neoforge/YOUTUBE.md).
 Use the Linux x64 server JAR on the host. Players can choose the small relay
 client or a self-contained local player for Windows, macOS or Linux. Both

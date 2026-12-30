@@ -1,4 +1,14 @@
 {
+  "etched.configuration.Yandex Music": "Яндекс Музыка",
+  "etched.configuration.Yandex Music.button": "Изменить",
+  "etched.configuration.Yandex Music.tooltip": "Настройки доступа к Яндекс Музыке на этом устройстве.",
+  "etched.configuration.useYandexOAuth": "Использовать мой аккаунт Яндекс Музыки",
+  "etched.configuration.useYandexOAuth.tooltip": "Читать токен из config/etched-yandex-token.txt для воспроизведения. Включайте только на доверенных серверах.",
+  "sound_source.etched.yandex_music": "Источник — Яндекс Музыка",
+  "screen.etched.radio.error.yandex_region": "Яндекс Музыка недоступна в вашей сети (HTTP 451).",
+  "screen.etched.radio.error.yandex_auth": "Ошибка авторизации в Яндекс Музыке. Проверьте файл с токеном или отключите использование аккаунта.",
+  "screen.etched.radio.error.yandex_unavailable": "По этой ссылке в Яндекс Музыке нет доступных записей.",
+  "screen.etched.etching_table.error.yandex_region": "Серверу недоступен каталог Яндекс Музыки (HTTP 451).",
   "etched.configuration.title": "Настройки %s",
   "etched.configuration.section.etched.client.toml": "Клиент",
   "etched.configuration.section.etched.server.toml": "Сервер",
@@ -96,7 +106,7 @@
   "screen.etched.radio.error.soundcloud_protected": "SoundCloud: трек защищён. Выберите другую запись.",
   "screen.etched.radio.error.youtube_disabled": "YouTube отключён или программы для воспроизведения недоступны.",
   "screen.etched.radio.error.youtube_sign_in": "YouTube заблокировал анонимное воспроизведение для этого подключения.",
-  "screen.etched.radio.error.youtube_failed": "Ошибка YouTube. Проверьте видео и программы для воспроизведения."
+  "screen.etched.radio.error.youtube_failed": "Ошибка YouTube. Проверьте видео и программы для воспроизведения.",
   "screen.etched.radio.error.unsupported_audio": "Формат аудио радиостанции не поддерживается",
   "screen.etched.radio.history": "Недавние станции",
   "screen.etched.radio.history.clear": "Очистить",

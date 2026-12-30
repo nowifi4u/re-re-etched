@@ -14,7 +14,7 @@ import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.client.Minecraft;
 
-/** Exercises the installed providers through the placed radio with loopback-only Bandcamp and SoundCloud responses. */
+/** Exercises the installed providers through the placed radio with loopback-only responses. */
 final class ProviderRadioSmoke {
     private record Program(String url, List<String> titles) {}
 
@@ -28,17 +28,19 @@ final class ProviderRadioSmoke {
     private static int ticks;
 
     static boolean tick(Minecraft game) throws IOException {
-        if (++ticks > 1200) throw new AssertionError("Provider radio timed out at program " + programIndex + ", titles " + observedTitles);
+        if (++ticks > 1800) throw new AssertionError("Provider radio timed out at program " + programIndex + ", titles " + observedTitles);
         if (responses == null) {
             var listener = new ServerSocket(0, 4, InetAddress.getByName("127.0.0.1"));
             listener.setSoTimeout(45_000);
             String base = "http://etched-smoke.bandcamp.com:" + listener.getLocalPort();
             programs = List.of(new Program(base + TRACK, List.of("Only")),
                     new Program(base + ALBUM, List.of("First & One", "Second")),
-                    new Program(SoundCloudRadioFixture.SET_URL, List.of("Progressive MP3", "Segmented AAC")));
+                    new Program(SoundCloudRadioFixture.SET_URL, List.of("Progressive MP3", "Segmented AAC")),
+                    new Program(YandexMusicFixture.ALBUM, List.of("A — Start", "B — Finish")));
             responses = CompletableFuture.runAsync(() -> {
                 serveBandcamp(listener);
                 SoundCloudRadioFixture.serveSet();
+                YandexMusicFixture.serveRadio();
             });
             tune(game);
             return false;
