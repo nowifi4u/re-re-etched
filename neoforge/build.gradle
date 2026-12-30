@@ -231,6 +231,9 @@ tasks.register('youtubeJars', Exec) {
         if (name == 'serverSmoke' && project.hasProperty('youtubeSmoke')) {
             dependsOn 'youtubeJars'
             from(layout.buildDirectory.dir('youtube')) { include '*-youtube-server-linux-x64.jar' }
+        } else if (name == 'clientSmoke' && project.hasProperty('youtubeLocalSmoke')) {
+            dependsOn 'youtubeJars'
+            from(layout.buildDirectory.dir('youtube')) { include "*-youtube-local-${project.property('youtubeLocalSmoke')}.jar" }
         } else {
             from shadowJar
         }
@@ -296,6 +299,7 @@ def stageTableReopenWorld = tasks.register('stageTableReopenWorld', Sync) {
 tasks.named('runTableReopenSmoke') { dependsOn stageTableReopenWorld }
 
 tasks.register('runMultiplayerSmoke', Exec) {
+    if (project.hasProperty('youtubeLocalSmoke')) dependsOn 'youtubeJars'
     dependsOn shadowJar, 'smokeClasses', 'prepareClientSmokeRun', 'prepareServerSmokeRun',
             'writeClientSmokeLegacyClasspath', 'writeServerSmokeLegacyClasspath', 'downloadAssets'
     doFirst {
@@ -303,6 +307,14 @@ tasks.register('runMultiplayerSmoke', Exec) {
         directory.mkdirs()
         def spec = [jar: shadowJar.archiveFile.get().asFile.absolutePath,
                     java: javaToolchains.launcherFor(java.toolchain).get().executablePath.asFile.absolutePath]
+        if (project.hasProperty('youtubeLocalSmoke')) {
+            def bundle = { suffix ->
+                fileTree(layout.buildDirectory.dir('youtube')).matching { include "*-youtube-${suffix}.jar" }.singleFile.absolutePath
+            }
+            spec.server = bundle('server-linux-x64')
+            spec.relay = bundle('client')
+            spec.local = bundle("local-${project.property('youtubeLocalSmoke')}")
+        }
         ['clientSmoke', 'serverSmoke'].each { name ->
             def run = tasks.named('run' + name.capitalize()).get()
             spec[name] = [main: run.mainClass.get(), classpath: run.classpathProvider.asPath,
@@ -311,6 +323,7 @@ tasks.register('runMultiplayerSmoke', Exec) {
         }
         def file = new File(directory, 'launch.json')
         file.text = groovy.json.JsonOutput.toJson(spec)
-        commandLine 'python3', project.file('src/smoke/python/multiplayer.py'), file
+        commandLine System.getProperty('os.name').startsWith('Windows') ? 'python' : 'python3',
+                project.file('src/smoke/python/multiplayer.py'), file
     }
 }

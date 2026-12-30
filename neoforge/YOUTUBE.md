@@ -1,8 +1,45 @@
 # YouTube and YouTube Music for NeoForge 1.21.1
 
-This fork streams individual public videos from a Linux x64 Minecraft server.
-It uses Java 21 and NeoForge 21.1.265. Everyone needs the same build of this
-fork. Windows, macOS and Linux players all use the same client JAR.
+This fork plays individual public videos on radios and discs with Java 21 and
+NeoForge 21.1.265. Players on the same server can choose where to process
+YouTube audio. Use matching releases and **one Re-Etched JAR per installation**.
+
+| Where audio comes from | JAR filename ending | Approx. size |
+|---|---|---:|
+| Minecraft server, any player OS | `-youtube-client.jar` | 1.4 MiB |
+| Local Windows 10/11 x64 | `-youtube-local-windows-x64.jar` | 104 MiB |
+| Local macOS, Apple Silicon | `-youtube-local-macos-arm64.jar` | 97 MiB |
+| Local macOS, Intel | `-youtube-local-macos-x64.jar` | 107 MiB |
+| Local Linux x64 | `-youtube-local-linux-x64.jar` | 149 MiB |
+| Local Linux ARM64 | `-youtube-local-linux-arm64.jar` | 138 MiB |
+
+Match the local JAR to the architecture of the Java runtime used by Minecraft.
+Linux bundles require glibc. All native tools are included. Switching modes
+means replacing the client JAR and restarting the game.
+
+**Local playback contacts YouTube directly from the player's IP** when a
+nearby radio or disc starts playing. Use it on servers you trust. The client
+downloads and converts each track on its own computer. No YouTube audio
+requests or audio chunks travel through the Minecraft server for that player.
+Normal station and disc synchronization still uses the server. The server
+also looks up the title and channel when etching a disc. Local playback errors
+never trigger a fallback to the relay.
+
+## Upgrading an existing Re-Etched installation
+
+Stop Minecraft and the server, back up your world and config files, and
+replace just the mod JAR on each machine. **Keep the existing TOML files**.
+The mod ID is still `etched`. On the first startup NeoForge fills in missing
+YouTube settings in `config/etched-client.toml` and the active
+`etched-server.toml`. A world-specific server file in
+`<world>/serverconfig/` takes precedence. No manual copying of sections
+or renaming is needed.
+
+Existing radio, note particle, stereo, boombox, album cover and etching table
+preferences keep their values. NeoForge may log a config correction when it
+adds missing keys. Check the first startup log for `Etched YouTube settings`
+and confirm the expected mode. If an older YouTube build already has custom
+quality settings, valid values are preserved.
 
 ## Install on a private server
 
@@ -11,16 +48,48 @@ fork. Windows, macOS and Linux players all use the same client JAR.
 2. Upload **only** the file ending in `-youtube-server-linux-x64.jar` to the
    server's `mods/` directory. [PteroHost](https://pterohost.ru/minecraft)
    supports SFTP, which is useful for the roughly 149 MiB file.
-3. Give each friend the matching `-youtube-client.jar` for their instance's
-   `mods/` directory. No separate program, account, port or client setting
-   is needed.
-4. Start the server. In the console run `etched youtubecheck`. An operator can
-   also use `/etched youtubecheck` in game. This unpacks the tools and checks
+3. Give each friend one of the client JARs above for their instance's
+   `mods/` directory. No separate program, account or extra port is needed.
+4. Start the server. For relay playback, run `etched youtubecheck` in the
+   console. An operator can also use `/etched youtubecheck` in game.
+   This unpacks the tools and checks
    that yt-dlp and Deno start and FFmpeg can encode MP3. It makes no YouTube
    request. A successful check confirms local execution only.
 5. Paste a public video link into a radio and press Play. For a disc, put a
    blank disc and label into the etching table, paste the link, and wait for
    the title and channel to load. Try the disc in a jukebox or boombox.
+
+## Change client settings in game
+
+Open **Mods → Re-Etched → Config → Client → YouTube**. Use **Done** to
+save changes. The next playback uses the new settings. Stop and restart
+the current track to apply a quality change. There is no client command.
+The same settings are stored in the instance's `config/etched-client.toml`.
+
+```toml
+[YouTube]
+enabled = true
+logPlayback = true
+
+[YouTube.Local]
+bitrateKbps = 128
+sampleRateHz = 44100
+stereo = true
+maxDurationMinutes = 360
+maxStreams = 2
+cooldownSeconds = 2
+startIntervalSeconds = 5
+backoffSeconds = 120
+timeoutSeconds = 45
+socketTimeoutSeconds = 10
+```
+
+Both clients honor `enabled` and `logPlayback`. Disable YouTube to prevent new
+playback on your own client. The **Local playback** section applies only to
+platform-specific clients. Its values stay in the file when swapping builds.
+The portable client receives MP3 at the server's quality. Local playback
+uses the same quality choices and limits described below, with two simultaneous
+conversions by default and a cap of 16 listening devices.
 
 ## Change quality and limits while the server is running
 
@@ -32,6 +101,7 @@ shown below.
 ```toml
 [YouTube]
 enabled = true
+logPlayback = true
 bitrateKbps = 128
 sampleRateHz = 44100
 stereo = true
@@ -40,6 +110,8 @@ maxStreams = 4
 maxListeners = 32
 maxPerPlayer = 2
 cooldownSeconds = 2
+startIntervalSeconds = 5
+backoffSeconds = 120
 timeoutSeconds = 45
 socketTimeoutSeconds = 10
 ```
@@ -50,7 +122,8 @@ server file before applying it and reports the current quality. It does not
 reload other mods or player preferences. A running conversion keeps its original
 settings, including when a second listener joins it. To apply a quality change
 to the current video, stop every device playing it and start it again.
-Setting `enabled = false` blocks new playback and etching requests.
+Server `enabled = false` blocks new relay and etching requests. Clients with
+local playback use their own settings for audio from existing links.
 
 | Setting | Accepted values | Effect |
 |---|---|---|
@@ -62,6 +135,8 @@ Setting `enabled = false` blocks new playback and etching requests.
 | `maxListeners` | 1–128 | Total active listening devices. |
 | `maxPerPlayer` | 1–16 | Active listening devices per player. |
 | `cooldownSeconds` | 0–60 | Delay between conversions started by the same player. |
+| `startIntervalSeconds` | 0–30 | Minimum seconds between new downloads in this game process. Joining a shared stream takes no extra slot. |
+| `backoffSeconds` | 0–3600 | Pause new downloads on this connection after a bot check or rate limit. Existing streams continue. |
 | `timeoutSeconds` | 10–55 | Stalled stream timeout at 20 server ticks per second. |
 | `socketTimeoutSeconds` | 1–45 | Timeout for each yt-dlp network operation. |
 
@@ -78,7 +153,19 @@ The table uses YouTube's public oEmbed endpoint. If metadata is unavailable,
 the table rejects the link. A successful metadata lookup does not guarantee
 that the video can be streamed. The disc stores a canonical page URL and label.
 
-## Hosting requirements and troubleshooting
+## Logs and troubleshooting
+
+Check `logs/latest.log` on the machine processing the audio. Look for
+`Etched YouTube settings` to confirm the mode and quality. New client streams
+log their route, and the server logs the start of each conversion. Set
+`logPlayback = false` on either side to suppress those activity messages.
+Configuration changes and warnings remain visible. Playback logs omit video
+IDs, URLs, titles, credentials and raw downloader output.
+
+On local clients the first playback verifies and extracts the packaged tools
+to `re-etched/youtube/<platform>/` inside the game directory. The instance
+must have free space, write access and permission to run child processes.
+If the log mentions a missing bundle, check the installed JAR and Java architecture.
 
 The host needs Linux x86-64 with glibc, outbound HTTPS, writable storage and
 permission to execute child processes. Allow about 1 GiB of free space for the
@@ -92,18 +179,21 @@ existing files on first use. There are no runtime tool downloads.
   or denied execution. Ask the host whether the game container permits
   yt-dlp, Deno and FFmpeg as child processes.
 - **YouTube blocked anonymous playback** — YouTube requested sign-in from
-  this server connection. This can happen on a public video. No player login
+  the connection doing the download. This can happen on a public video. No player login
   is involved. The mod never reads browser cookies or stores account credentials.
-  Try another public recording. If YouTube blocks the host, direct MP3 and
-  Ogg links and the existing providers are still available.
+  Look for `BOT_CHECK` or `RATE_LIMIT` in the log. The default pause is two
+  minutes, with no automatic retry. Age or account restrictions on one video
+  do not pause other videos. Wait before retrying. Even the first request can
+  be challenged. yt-dlp recommends [spacing downloads](https://github.com/yt-dlp/yt-dlp/wiki/Extractors#common-youtube-errors)
+  to reduce rate limiting. This cannot guarantee anonymous access. Direct MP3
+  and Ogg links and the existing providers remain available.
 - **Resource limit** — Stop another stream or wait for the configured cooldown.
-- **Playback failed** — Check the server log for the failed tool. YouTube
-  changes can require a newer tool bundle. Replace the server JAR with a
-  rebuilt copy to update it.
+- **Playback failed** — Check the log for the failed tool. YouTube changes can
+  require a newer tool bundle on the machine handling playback.
 
 ## Network and resource use
 
-The server receives an 11-character video ID, constructs a fixed YouTube
+For relay clients the server receives an 11-character video ID, constructs a fixed YouTube
 watch URL and pipes yt-dlp output through FFmpeg. Each listener pulls 16 KiB
 MP3 chunks over the Minecraft connection at the configured bitrate plus overhead
 after initial buffering. No music file is kept. Other providers still use
@@ -126,16 +216,31 @@ Run this command from the repository root with JDK 21 and Python 3.11+ installed
 ./gradlew -p neoforge test build youtubeJars
 ```
 
-On Windows use `gradlew.bat`. The two installable files and `SHA256SUMS`
+On Windows use `gradlew.bat`. The seven installable files and `SHA256SUMS`
 are under `neoforge/build/youtube/`. The packaging task checks the pinned
 downloads in [youtube-tools.json](scripts/youtube-tools.json). It does not
-execute the Linux binaries. The standard `build/libs/` JAR omits the tools.
+execute the packaged binaries. The standard `build/libs/` JAR omits the tools.
 
 For a dedicated-server startup and restart test using the packaged JAR, run
 `./gradlew -p neoforge runServerReopenSmoke -PyoutubeSmoke`. This creates
 a disposable world and writes `eula=true` to its server directory.
+Use `runClientSmoke -PyoutubeLocalSmoke=windows-x64` to exercise the local
+client and NeoForge configuration screen. With the same property,
+`runMultiplayerSmoke` runs one portable and one local client against the
+packaged server on localhost. It starts with pre-YouTube client and server
+files and verifies the migrated files after shutdown. This also creates a
+disposable EULA-accepted world. Substitute another platform suffix as needed.
 
 On Linux x64, run `sh neoforge/scripts/check_youtube_bundle.sh` with a JDK
 to verify extraction, tool execution and a synthetic WebM-to-MP3 conversion.
-Set `YOUTUBE_TEST_ID` to the ID of an authorized public test video to also
-try anonymous playback and discard the resulting audio.
+Pass the path to a matching local client JAR to test that package instead.
+For an optional network test, set `YOUTUBE_TEST_ID` to the ID of an authorized
+short public test video before running the native check or the local
+`runClientSmoke` test. The native check discards the resulting audio. The
+Minecraft check requires the record loader to open the video and the OpenAL
+channel to stay active for two seconds. Clear the variable for offline checks.
+To test music independently of YouTube, set `ETCHED_TEST_MP3` to an absolute
+path to an authorized stereo 44.1 kHz MP3 of at least ten seconds. The
+pipeline test passes that audio through the relay codecs. The client test
+serves it on loopback and checks eight seconds of playback through the
+record loader. Both variables affect tests only.

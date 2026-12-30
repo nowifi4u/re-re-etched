@@ -1,6 +1,6 @@
 package gg.moonflower.etched.smoke;
 
-import gg.moonflower.etched.common.youtube.YouTubeLink;
+import gg.moonflower.etched.common.youtube.YouTubeBundle;
 import gg.moonflower.etched.neoforge.Etched;
 import gg.moonflower.etched.neoforge.ServerConfigReload;
 import net.minecraft.server.MinecraftServer;
@@ -38,9 +38,14 @@ public final class InstalledJarSmoke {
         if (!Files.isRegularFile(jar) || !jar.getParent().equals(Path.of("mods").toRealPath())) {
             throw new IllegalStateException("Expected installed Re-Etched JAR, got " + jar);
         }
-        boolean bundled = jar.getFileName().toString().endsWith("-youtube-server-linux-x64.jar");
+        String name = jar.getFileName().toString();
+        boolean local = name.contains("-youtube-local-");
+        if (local != YouTubeBundle.localClient()) throw new IllegalStateException("Wrong playback mode for " + name);
+        boolean bundled = local || name.endsWith("-youtube-server-linux-x64.jar");
+        String platform = local ? name.substring(name.indexOf("-youtube-local-") + "-youtube-local-".length(),
+                name.length() - 4) : "linux-x64";
         for (String file : new String[]{"sha256.properties", "yt-dlp", "deno", "ffmpeg"}) {
-            try (var stream = YouTubeLink.class.getResourceAsStream("/META-INF/etched-youtube/linux-x64/" + file)) {
+            try (var stream = YouTubeBundle.class.getResourceAsStream("/META-INF/etched-youtube/" + platform + "/" + file)) {
                 if (bundled != (stream != null && stream.read() >= 0))
                     throw new IllegalStateException("Unexpected media tool packaging for " + file);
             }

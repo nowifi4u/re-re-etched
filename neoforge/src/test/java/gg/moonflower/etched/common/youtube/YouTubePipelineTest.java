@@ -75,7 +75,9 @@ class YouTubePipelineTest {
                 }
                 """);
         var fixture = directory.resolve("test.mp3");
-        try (var audio = getClass().getResourceAsStream("/gg/moonflower/etched/client/radio/audio/stereo-long.mp3")) {
+        String music = System.getenv("ETCHED_TEST_MP3");
+        try (var audio = music == null ? getClass().getResourceAsStream("/gg/moonflower/etched/client/radio/audio/stereo-long.mp3")
+                : Files.newInputStream(Path.of(music))) {
             assertNotNull(audio);
             Files.copy(audio, fixture);
         }

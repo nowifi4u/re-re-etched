@@ -1,8 +1,9 @@
 # Re-Etched
 
 **Private NeoForge 1.21.1 build** — [YouTube and YouTube Music setup](neoforge/YOUTUBE.md).
-Use the Linux x64 server JAR on the host and the small client JAR on each
-player's computer. The regular builds described below omit the media tools.
+Use the Linux x64 server JAR on the host. Players can choose the small relay
+client or a self-contained local player for Windows, macOS or Linux. Both
+work on the same server. The regular builds below omit the media tools.
 
 > Re-Etched is an unofficial, community-maintained fork of
 > [Etched](https://github.com/jacksonhardaway/etched). It is not affiliated
