@@ -1,17 +1,5 @@
-# Test Audio Fixtures
+# Test audio
 
-The audio files in this directory contain synthetic sine waves generated from
-FFmpeg's `lavfi` source. They do not contain third-party recordings.
+The MP3 and Ogg Vorbis fixtures use synthetic FFmpeg sine waves. The files and generator are GPL-3.0-only.
 
-Regenerate all fixtures from the repository root with:
-
-```bash
-./scripts/generate-test-audio.sh
-```
-
-The fixtures intentionally cover mono MP3, stereo VBR MP3 with ID3 metadata,
-long stereo MP3, and stereo Ogg/Vorbis. Encoder output can differ between
-FFmpeg versions, so run the related test suite after regeneration.
-
-The generation script and generated fixtures are distributed under the same
-GPL-3.0-only terms as the Re-Etched test code.
+Run `./scripts/generate-test-audio.sh` from the repository root to regenerate them. Rerun the audio tests because encoder output varies by FFmpeg version.
