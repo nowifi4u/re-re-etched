@@ -9,6 +9,8 @@ import gg.moonflower.etched.client.radio.source.BandcampRadioSourceResolver;
 import gg.moonflower.etched.client.radio.source.SoundCloudRadioSourceResolver;
 import gg.moonflower.etched.client.radio.source.RadioResolveContext;
 import gg.moonflower.etched.client.radio.source.RadioResolveLimits;
+import gg.moonflower.etched.common.youtube.YouTubeLink;
+import gg.moonflower.etched.common.youtube.YouTubeMetadata;
 import gg.moonflower.etched.neoforge.Etched;
 import net.minecraft.network.chat.Component;
 import java.util.List;
@@ -46,6 +48,17 @@ final class DiscUrlCheck {
         try {
             return CompletableFuture.supplyAsync(() -> {
                 URI uri = URI.create(url);
+                if (YouTubeLink.isProvider(uri)) {
+                    var video = YouTubeLink.parse(uri);
+                    if (video.isEmpty()) return Result.REJECTED;
+                    try {
+                        var entry = YouTubeMetadata.read(video.get(), transport, cancellation);
+                        return new Result(true, List.of(new TrackData(entry.page().toString(),
+                                entry.artist(), Component.literal(entry.title()))));
+                    } catch (IOException failure) {
+                        return Result.REJECTED;
+                    }
+                }
                 boolean isBandcamp = bandcamp.supports(uri);
                 if (isBandcamp || soundCloud.supports(uri)) {
                     var context = new RadioResolveContext(transport, policy, cancellation, RadioResolveLimits.DEFAULT);
