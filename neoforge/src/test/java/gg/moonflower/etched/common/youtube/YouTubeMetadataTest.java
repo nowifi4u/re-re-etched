@@ -45,7 +45,7 @@ class YouTubeMetadataTest {
 
     @Test
     void passesConfiguredQualityAndLimitsToTheTools() {
-        var settings = new YouTubeSettings(true, 96, 48000, false, 25, 2, 10, 1, 5, 30, 7);
+        var settings = new YouTubeSettings(true, 96, 48000, false, 25, 2, 10, 1, 5, 30, 7, 5, 120);
         var commands = YouTubeTools.in(Path.of("tools")).pipeline(video, settings);
         var fetch = commands.getFirst().command();
         var encode = commands.getLast().command();

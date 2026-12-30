@@ -6,9 +6,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
-/** Linux smoke check for the packaged tools, using a local sine wave in place of a YouTube request. */
+/** Smoke check for the packaged tools, using a local sine wave in place of a YouTube request. */
 public final class YouTubeBundleCheck {
     public static void main(String[] args) throws Exception {
+        System.out.println("Checking " + (YouTubeBundle.localClient() ? "local client" : "server") + " tools");
         var tools = YouTubeBundle.load(Path.of(args[0]));
         if (!tools.installed()) throw new IOException("Incomplete installation");
         tools.check();
@@ -20,7 +21,7 @@ public final class YouTubeBundleCheck {
             throw new IOException("Deno failed");
 
         verifyAudio(tools, YouTubeSettings.DEFAULT, Path.of(args[0], "default.mp3"));
-        verifyAudio(tools, new YouTubeSettings(true, 96, 48000, false, 25, 2, 10, 1, 5, 30, 7),
+        verifyAudio(tools, new YouTubeSettings(true, 96, 48000, false, 25, 2, 10, 1, 5, 30, 7, 5, 120),
                 Path.of(args[0], "custom.mp3"));
         String testId = System.getenv("YOUTUBE_TEST_ID");
         if (testId != null) {

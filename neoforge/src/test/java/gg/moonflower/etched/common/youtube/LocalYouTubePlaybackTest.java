@@ -65,7 +65,7 @@ class LocalYouTubePlaybackTest {
 
     @Test
     void disabledPlaybackNeverStartsTools() throws IOException {
-        var disabled = new YouTubeSettings(false, 128, 44100, true, 30, 2, 16, 16, 0, 10, 5);
+        var disabled = new YouTubeSettings(false, 128, 44100, true, 30, 2, 16, 16, 0, 10, 5, 5, 120);
         var playback = new LocalYouTubePlayback(() -> disabled, YouTubeInputStream::receive,
                 (video, settings) -> fail("Disabled playback started a worker"));
         try (var input = YouTubePlaybackTest.loopback(playback::request)) {

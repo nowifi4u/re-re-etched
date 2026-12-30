@@ -35,11 +35,11 @@ class YouTubeRelayTest {
 
     @Test
     void appliesConfiguredLimitsAndDisableSwitchToNewRequests() {
-        settings = new YouTubeSettings(false, 192, 48000, true, 30, 1, 2, 1, 0, 10, 5);
+        settings = new YouTubeSettings(false, 192, 48000, true, 30, 1, 2, 1, 0, 10, 5, 0, 0);
         relay.request(alice, new Request(1, VIDEO, false));
         assertEquals(DISABLED, received.getLast().status());
         assertTrue(feeds.isEmpty());
-        settings = new YouTubeSettings(true, 192, 48000, true, 30, 1, 2, 1, 0, 10, 5);
+        settings = new YouTubeSettings(true, 192, 48000, true, 30, 1, 2, 1, 0, 10, 5, 0, 0);
         relay.request(alice, new Request(2, VIDEO, false));
         relay.request(alice, new Request(3, VIDEO, false));
         assertEquals(BUSY, received.get(1).status());

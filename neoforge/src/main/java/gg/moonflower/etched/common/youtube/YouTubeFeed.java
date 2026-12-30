@@ -22,6 +22,7 @@ import static gg.moonflower.etched.common.youtube.YouTubePackets.*;
 /** Bounded pipe from yt-dlp to FFmpeg. Never wait for a process on the game thread. */
 final class YouTubeFeed implements YouTubeRelay.Feed {
     private static final Logger LOGGER = LogUtils.getLogger();
+    private static final YouTubeAccess ACCESS = new YouTubeAccess(System::nanoTime);
     private static final ThreadPoolExecutor WORKERS = new ThreadPoolExecutor(0, YouTubeSettings.STREAM_LIMIT, 30, TimeUnit.SECONDS,
             new SynchronousQueue<>(), Thread.ofPlatform().daemon().name("Etched YouTube ", 0).factory());
     private final ArrayBlockingQueue<Chunk> chunks = new ArrayBlockingQueue<>(4);
@@ -29,7 +30,7 @@ final class YouTubeFeed implements YouTubeRelay.Feed {
     private Future<?> worker;
 
     YouTubeFeed(YouTubeLink video, YouTubeSettings settings) {
-        this(() -> {
+        this(settings, () -> {
             var tools = YouTubeBundle.load(FMLPaths.GAMEDIR.get());
             if (!tools.installed()) throw new IOException("Missing executable media tools");
             return tools.pipeline(video, settings);
@@ -42,12 +43,18 @@ final class YouTubeFeed implements YouTubeRelay.Feed {
     }
 
     YouTubeFeed(Pipeline pipeline) {
+        this(null, pipeline);
+    }
+
+    private YouTubeFeed(YouTubeSettings settings, Pipeline pipeline) {
         try {
             worker = WORKERS.submit(() -> {
                 try {
                     int status;
                     try {
-                        status = transcode(pipeline.prepare());
+                        var commands = pipeline.prepare();
+                        status = settings == null ? OK : ACCESS.await(settings);
+                        if (status == OK) status = transcode(commands, settings);
                     } catch (IOException | RuntimeException error) {
                         LOGGER.warn("Could not prepare the bundled YouTube tools: {}", error.getMessage());
                         status = DISABLED;
@@ -62,14 +69,14 @@ final class YouTubeFeed implements YouTubeRelay.Feed {
         }
     }
 
-    private int transcode(List<ProcessBuilder> pipeline) throws InterruptedException {
+    private int transcode(List<ProcessBuilder> pipeline, YouTubeSettings settings) throws InterruptedException {
         List<Process> processes = List.of();
         try {
             if (closed.isDone()) return FAILED;
             processes = ProcessBuilder.startPipeline(pipeline);
             var running = processes;
             closed.thenRunAsync(() -> terminate(running));
-            var signIn = checkAccess(processes.getFirst());
+            var access = checkAccess(processes.getFirst());
             processes.getFirst().getOutputStream().close();
             boolean received = false;
             try (var audio = processes.getLast().getInputStream()) {
@@ -83,8 +90,18 @@ final class YouTubeFeed implements YouTubeRelay.Feed {
             if (closed.isDone()) return FAILED;
             for (Process process : processes) {
                 if (!process.waitFor(5, TimeUnit.SECONDS) || process.exitValue() != 0) {
-                    if (signIn.completeOnTimeout(false, 1, TimeUnit.SECONDS).join()) {
-                        LOGGER.warn("YouTube blocked anonymous playback for this request");
+                    var denial = access.completeOnTimeout(Denial.OTHER, 1, TimeUnit.SECONDS).join();
+                    if (denial == Denial.BOT_CHECK || denial == Denial.RATE_LIMIT) {
+                        int status = denial == Denial.BOT_CHECK ? SIGN_IN : BUSY;
+                        if (settings != null) {
+                            ACCESS.blocked(status);
+                            LOGGER.warn("YouTube refused anonymous playback ({}). Pausing new downloads for {} seconds.",
+                                    denial, settings.backoffSeconds());
+                        }
+                        return status;
+                    }
+                    if (denial == Denial.SIGN_IN_REQUIRED) {
+                        LOGGER.warn("YouTube requires sign-in for this video");
                         return SIGN_IN;
                     }
                     LOGGER.warn("YouTube playback failed in {}. Check the bundled tools and video availability.",
@@ -103,16 +120,25 @@ final class YouTubeFeed implements YouTubeRelay.Feed {
         }
     }
 
+    enum Denial { BOT_CHECK, RATE_LIMIT, SIGN_IN_REQUIRED, OTHER }
+
+    static Denial classify(String diagnostic) {
+        if (diagnostic.contains("Sign in to confirm") && diagnostic.contains("not a bot")) return Denial.BOT_CHECK;
+        if (diagnostic.contains("HTTP Error 429") || diagnostic.contains("rate-limited by YouTube")) return Denial.RATE_LIMIT;
+        if (diagnostic.contains("Sign in to")) return Denial.SIGN_IN_REQUIRED;
+        return Denial.OTHER;
+    }
+
     // Drain stderr independently so the pipe cannot stall. Never log URLs or forward tool output.
-    private static CompletableFuture<Boolean> checkAccess(Process downloader) {
-        var result = new CompletableFuture<Boolean>();
+    private static CompletableFuture<Denial> checkAccess(Process downloader) {
+        var result = new CompletableFuture<Denial>();
         Thread.ofVirtual().name("Etched YouTube diagnostics").start(() -> {
             try (var error = downloader.getErrorStream()) {
                 var prefix = new String(error.readNBytes(8192), StandardCharsets.UTF_8);
-                result.complete(prefix.contains("Sign in to"));
+                result.complete(classify(prefix));
                 error.transferTo(OutputStream.nullOutputStream());
             } catch (IOException ignored) {
-                result.complete(false);
+                result.complete(Denial.OTHER);
             }
         });
         return result;

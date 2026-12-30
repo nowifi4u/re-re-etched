@@ -16,6 +16,8 @@ public final class YouTubeConfig {
     private final ModConfigSpec.IntValue cooldown;
     private final ModConfigSpec.IntValue timeout;
     private final ModConfigSpec.IntValue socketTimeout;
+    private final ModConfigSpec.IntValue startInterval;
+    private final ModConfigSpec.IntValue backoff;
 
     public YouTubeConfig(ModConfigSpec.Builder builder) {
         this(builder, false);
@@ -54,6 +56,10 @@ public final class YouTubeConfig {
                 .defineInRange("timeoutSeconds", defaults.timeoutSeconds(), 10, 55);
         socketTimeout = builder.comment("Timeout for each network operation by yt-dlp.")
                 .defineInRange("socketTimeoutSeconds", defaults.socketTimeoutSeconds(), 1, 45);
+        startInterval = builder.comment("Seconds between new YouTube downloads on this machine. Shared listeners do not wait.")
+                .defineInRange("startIntervalSeconds", defaults.startIntervalSeconds(), 0, 30);
+        backoff = builder.comment("Pause new downloads after YouTube requests bot verification or rate-limits this connection.")
+                .defineInRange("backoffSeconds", defaults.backoffSeconds(), 0, 3600);
         if (client) builder.pop();
         builder.pop();
     }
@@ -75,6 +81,6 @@ public final class YouTubeConfig {
     public YouTubeSettings settings() {
         return new YouTubeSettings(enabled(), bitrate.get(), sampleRate.get(), stereo.get(), duration.get(),
                 streams.get(), listeners == null ? 16 : listeners.get(), perPlayer == null ? 16 : perPlayer.get(),
-                cooldown.get(), timeout.get(), socketTimeout.get());
+                cooldown.get(), timeout.get(), socketTimeout.get(), startInterval.get(), backoff.get());
     }
 }
