@@ -1,6 +1,7 @@
 package gg.moonflower.etched.client.radio;
 
 import gg.moonflower.etched.client.RemoteRecordPlayback;
+import gg.moonflower.etched.client.radio.source.YouTubeInputStream;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
@@ -16,6 +17,7 @@ public final class RadioClientEvents {
 
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+        YouTubeInputStream.clear();
         RemoteRecordPlayback.clear();
         RadioPlaybackManager.getInstance().clearAll();
         RadioClientRuntime.getInstance().logout();
@@ -24,6 +26,7 @@ public final class RadioClientEvents {
     @SubscribeEvent
     public static void onLevelUnload(LevelEvent.Unload event) {
         if (event.getLevel().isClientSide()) {
+            YouTubeInputStream.clear();
             RemoteRecordPlayback.clear();
             RadioClientRuntime.getInstance().clearPendingStations();
             RadioPlaybackManager.getInstance().clearAll();
@@ -32,6 +35,7 @@ public final class RadioClientEvents {
 
     @SubscribeEvent
     public static void onGameShuttingDown(GameShuttingDownEvent event) {
+        YouTubeInputStream.clear();
         RemoteRecordPlayback.clear();
         RecordStreamLoader.getInstance().shutdown();
         RadioPlaybackManager.getInstance().shutdown();

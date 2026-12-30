@@ -25,6 +25,7 @@ import gg.moonflower.etched.common.menu.EtchingMenu;
 import gg.moonflower.etched.common.menu.AlbumCoverMenu;
 import gg.moonflower.etched.common.menu.RadioMenu;
 import gg.moonflower.etched.common.network.play.SetRadioStationPacket;
+import gg.moonflower.etched.common.youtube.YouTubePackets;
 import gg.moonflower.etched.common.menu.AlbumJukeboxMenu;
 import gg.moonflower.etched.common.network.play.PlayLocalAlbumPacket;
 import gg.moonflower.etched.common.network.play.PlayMixedAlbumPacket;
@@ -193,6 +194,7 @@ public final class Etched {
         bus.addListener(ServerboundEditMusicLabelPacket::register);
         bus.addListener(EtchLocalSoundPacket::register);
         bus.addListener(SetRadioStationPacket::register);
+        bus.addListener(YouTubePackets::register);
         bus.addListener(PlayLocalRecordPacket::register);
         bus.addListener(PlayRemoteRecordPacket::register);
         bus.addListener(PlayLocalAlbumPacket::register);

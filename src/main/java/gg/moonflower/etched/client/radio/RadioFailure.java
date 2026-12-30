@@ -49,6 +49,8 @@ public record RadioFailure(Code code, boolean recoverable, String message, @Null
         UNSUPPORTED_AAC,
         UNSUPPORTED_AUDIO,
         SOUNDCLOUD_PROTECTED,
+        YOUTUBE_DISABLED,
+        YOUTUBE_FAILED,
         DECODER_FAILURE,
         UNEXPECTED_EOF,
         SOUND_ENGINE_STOPPED,

@@ -164,8 +164,7 @@ public final class RecordStreamLoader {
 
     private static final class Holder {
         private static final RecordStreamLoader INSTANCE = new RecordStreamLoader(
-                new CompositeRadioSourceResolver(List.of(new SoundCloudRadioSourceResolver(),
-                        new BandcampRadioSourceResolver(), new DirectRadioSourceResolver(true))),
+                RadioResolveContext.createResolver(true),
                 RadioResolveContext::createDefault, executor("Etched disc resolver", 2),
                 executor("Etched disc producer", 8), executor("Etched disc decoder", 8));
     }

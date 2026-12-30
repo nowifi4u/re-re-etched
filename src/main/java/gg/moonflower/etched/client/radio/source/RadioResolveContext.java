@@ -8,6 +8,7 @@ import gg.moonflower.etched.client.radio.net.RadioNetworkPolicy;
 import gg.moonflower.etched.core.Etched;
 import net.minecraft.client.Minecraft;
 
+import java.util.List;
 import java.util.Objects;
 
 public record RadioResolveContext(RadioHttpTransport transport, RadioNetworkPolicy networkPolicy,
@@ -25,6 +26,12 @@ public record RadioResolveContext(RadioHttpTransport transport, RadioNetworkPoli
         Objects.requireNonNull(cancellation, "cancellation");
         Objects.requireNonNull(limits, "limits");
         Objects.requireNonNull(budget, "budget");
+    }
+
+    public static RadioSourceProgramResolver createResolver(boolean disc) {
+        return new CompositeRadioSourceResolver(List.of(
+                new SoundCloudRadioSourceResolver(), new BandcampRadioSourceResolver(),
+                new DirectRadioSourceResolver(disc)));
     }
 
     public static RadioResolveContext createDefault(RadioCancellation cancellation) {

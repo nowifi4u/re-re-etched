@@ -27,7 +27,9 @@ public final class RadioStatusMessages {
 
     public static Component forRecordFailure(Component title, @Nullable Throwable cause) {
         var failure = RadioReconnectPolicy.classifyCause(cause).orElse(null);
-        if (failure != null && failure.code() == RadioFailure.Code.SOUNDCLOUD_PROTECTED) {
+        if (failure != null && (failure.code() == RadioFailure.Code.SOUNDCLOUD_PROTECTED
+                || failure.code() == RadioFailure.Code.YOUTUBE_DISABLED
+                || failure.code() == RadioFailure.Code.YOUTUBE_FAILED)) {
             return failure(failure);
         }
         return Component.translatable("record.etched.downloadFail", title);
@@ -39,6 +41,8 @@ public final class RadioStatusMessages {
         }
         String suffix = switch (failure.code()) {
             case SOUNDCLOUD_PROTECTED -> "soundcloud_protected";
+            case YOUTUBE_DISABLED -> "youtube_disabled";
+            case YOUTUBE_FAILED -> "youtube_failed";
             case INVALID_URL -> "invalid_url";
             case BLOCKED_ADDRESS, UNSAFE_HTTP_STATE -> "blocked_address";
             case CONNECT_TIMEOUT, READ_TIMEOUT -> "timeout";
