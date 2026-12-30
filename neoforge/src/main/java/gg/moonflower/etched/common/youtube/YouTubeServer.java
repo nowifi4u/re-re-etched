@@ -1,19 +1,53 @@
 package gg.moonflower.etched.common.youtube;
 
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import java.io.IOException;
+import java.util.concurrent.atomic.AtomicBoolean;
+
 @EventBusSubscriber(modid = "etched")
 public final class YouTubeServer {
     private static YouTubeRelay relay;
+    private static final AtomicBoolean CHECKING = new AtomicBoolean();
 
     private YouTubeServer() {}
+
+    @SubscribeEvent
+    public static void registerCommands(RegisterCommandsEvent event) {
+        event.getDispatcher().register(Commands.literal("etched").requires(source -> source.hasPermission(2))
+                .then(Commands.literal("youtubecheck").executes(context -> {
+                    var source = context.getSource();
+                    if (!CHECKING.compareAndSet(false, true)) {
+                        source.sendFailure(Component.literal("A YouTube tool check is already running."));
+                        return 0;
+                    }
+                    source.sendSuccess(() -> Component.literal("Checking bundled YouTube tools locally..."), false);
+                    Thread.ofVirtual().name("Etched YouTube check").start(() -> {
+                        try {
+                            YouTubeBundle.load(FMLPaths.GAMEDIR.get()).check();
+                            source.getServer().execute(() -> source.sendSuccess(() -> Component.literal(
+                                    "yt-dlp, Deno and FFmpeg passed. YouTube network access was not tested."), false));
+                        } catch (IOException | RuntimeException | InterruptedException error) {
+                            source.getServer().execute(() -> source.sendFailure(Component.literal(
+                                    "YouTube tool check failed: " + error.getMessage())));
+                        } finally {
+                            CHECKING.set(false);
+                        }
+                    });
+                    return 1;
+                })));
+    }
 
     static void handle(ServerPlayer player, YouTubePackets.Request request) {
         if (relay == null) {

@@ -12,7 +12,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 /** Ordered, pull-based playback. At most one reply is outstanding per listening device. */
 public final class YouTubePackets {
     public static final int CHUNK_SIZE = 16 * 1024;
-    public static final int OK = 0, FAILED = 1, DISABLED = 2, BUSY = 3;
+    public static final int OK = 0, FAILED = 1, DISABLED = 2, BUSY = 3, SIGN_IN = 4;
 
     private YouTubePackets() {}
 

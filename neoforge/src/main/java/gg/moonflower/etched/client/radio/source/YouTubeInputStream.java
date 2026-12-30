@@ -79,6 +79,7 @@ public final class YouTubeInputStream extends InputStream {
             if (reply == null) throw failure(RadioFailure.Code.READ_TIMEOUT);
             if (reply.status() != OK) throw failure(switch (reply.status()) {
                 case DISABLED -> RadioFailure.Code.YOUTUBE_DISABLED;
+                case SIGN_IN -> RadioFailure.Code.YOUTUBE_SIGN_IN;
                 case BUSY -> RadioFailure.Code.RESOURCE_LIMIT;
                 default -> RadioFailure.Code.YOUTUBE_FAILED;
             });

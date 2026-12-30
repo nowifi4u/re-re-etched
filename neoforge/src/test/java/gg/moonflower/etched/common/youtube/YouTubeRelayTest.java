@@ -4,9 +4,8 @@ import gg.moonflower.etched.common.youtube.YouTubeRelay.Chunk;
 import io.netty.buffer.Unpooled;
 import io.netty.handler.codec.EncoderException;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
-import java.nio.file.Path;
+import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
@@ -125,8 +124,8 @@ class YouTubeRelayTest {
     }
 
     @Test
-    void missingToolsAreReportedWithoutStartingAProcess(@TempDir Path empty) throws Exception {
-        var feed = new YouTubeFeed(YouTubeTools.in(empty), new YouTubeLink(VIDEO, false));
+    void missingToolsAreReportedWithoutStartingAProcess() throws Exception {
+        var feed = new YouTubeFeed(() -> { throw new IOException("Missing tool bundle"); });
         try {
             long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
             Chunk chunk;

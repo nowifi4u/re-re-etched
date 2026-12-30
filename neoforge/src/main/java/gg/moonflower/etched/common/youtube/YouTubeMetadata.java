@@ -20,7 +20,6 @@ public final class YouTubeMetadata {
 
     public static DiscTrackMetadata read(YouTubeLink video, RadioHttpTransport transport,
                                          RadioCancellation cancellation) throws IOException {
-        if (!YouTubeTools.server().installed()) throw new IOException("YouTube tools are not installed");
         var endpoint = URI.create("https://www.youtube.com/oembed?format=json&url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3D"
                 + video.id());
         try (var response = transport.execute(RadioHttpRequest.resource(endpoint).withMaxRedirects(0), cancellation)) {

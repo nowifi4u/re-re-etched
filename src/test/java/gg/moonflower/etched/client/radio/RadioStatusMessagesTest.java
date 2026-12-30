@@ -43,6 +43,9 @@ class RadioStatusMessagesTest {
         assertFailure(RadioFailure.Code.INVALID_URL, "invalid_url");
         assertFailure(RadioFailure.Code.BLOCKED_ADDRESS, "blocked_address");
         assertFailure(RadioFailure.Code.SOUNDCLOUD_PROTECTED, "soundcloud_protected");
+        assertFailure(RadioFailure.Code.YOUTUBE_SIGN_IN, "youtube_sign_in");
+        assertFailure(RadioFailure.Code.YOUTUBE_DISABLED, "youtube_disabled");
+        assertFailure(RadioFailure.Code.YOUTUBE_FAILED, "youtube_failed");
         assertFailure(RadioFailure.Code.UNSUPPORTED_HLS, "unsupported_audio");
         assertFailure(RadioFailure.Code.PLAYLIST_TOO_LARGE, "resource_limit");
         assertFailure(RadioFailure.Code.RESOURCE_LIMIT, "resource_limit");

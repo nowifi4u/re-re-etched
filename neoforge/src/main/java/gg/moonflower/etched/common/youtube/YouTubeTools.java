@@ -1,27 +1,43 @@
 package gg.moonflower.etched.common.youtube;
 
-import net.neoforged.fml.loading.FMLPaths;
-
-import java.io.File;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
-/** Installing these executables in the server's config directory opts in to playback. */
+/** The server runs only the bundled media tools, using fixed arguments. */
 record YouTubeTools(Path downloader, Path deno, Path ffmpeg) {
-    static YouTubeTools server() {
-        return in(FMLPaths.CONFIGDIR.get().resolve("etched-youtube"));
-    }
-
     static YouTubeTools in(Path directory) {
-        String suffix = File.separatorChar == '\\' ? ".exe" : "";
         Path root = directory.toAbsolutePath();
-        return new YouTubeTools(root.resolve("yt-dlp" + suffix), root.resolve("deno" + suffix),
-                root.resolve("ffmpeg" + suffix));
+        return new YouTubeTools(root.resolve("yt-dlp"), root.resolve("deno"), root.resolve("ffmpeg"));
     }
 
     boolean installed() {
         return List.of(downloader, deno, ffmpeg).stream().allMatch(path -> Files.isRegularFile(path) && Files.isExecutable(path));
+    }
+
+    void check() throws IOException, InterruptedException {
+        probe(downloader, "--ignore-config", "--no-plugin-dirs", "--version");
+        probe(deno, "--version");
+        probe(ffmpeg, "-nostdin", "-f", "lavfi", "-i", "anullsrc", "-t", "0.1",
+                "-c:a", "libmp3lame", "-f", "mp3", "pipe:1");
+    }
+
+    private static void probe(Path tool, String... args) throws IOException, InterruptedException {
+        var command = new java.util.ArrayList<>(List.of(tool.toString()));
+        command.addAll(List.of(args));
+        var process = new ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.DISCARD)
+                .redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
+        try {
+            if (!process.waitFor(15, TimeUnit.SECONDS) || process.exitValue() != 0)
+                throw new IOException(tool.getFileName() + " could not run on this host");
+        } finally {
+            if (process.isAlive()) {
+                process.descendants().forEach(ProcessHandle::destroyForcibly);
+                process.toHandle().destroyForcibly();
+            }
+        }
     }
 
     List<ProcessBuilder> pipeline(YouTubeLink video) {
@@ -36,8 +52,6 @@ record YouTubeTools(Path downloader, Path deno, Path ffmpeg) {
         var encode = new ProcessBuilder(ffmpeg.toString(), "-nostdin", "-hide_banner", "-loglevel", "error",
                 "-protocol_whitelist", "pipe", "-i", "pipe:0", "-map", "0:a:0", "-vn",
                 "-ac", "2", "-ar", "44100", "-c:a", "libmp3lame", "-b:a", "128k", "-f", "mp3", "pipe:1");
-        // Tool diagnostics can contain signed media URLs.
-        return List.of(fetch.redirectError(ProcessBuilder.Redirect.DISCARD),
-                encode.redirectError(ProcessBuilder.Redirect.DISCARD));
+        return List.of(fetch, encode.redirectError(ProcessBuilder.Redirect.DISCARD));
     }
 }

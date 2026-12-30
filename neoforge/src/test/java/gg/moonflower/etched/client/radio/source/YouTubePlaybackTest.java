@@ -17,8 +17,12 @@ import java.util.concurrent.TimeUnit;
 import static gg.moonflower.etched.common.youtube.YouTubePackets.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-class YouTubePlaybackTest {
+public class YouTubePlaybackTest {
     private static final String ID = "A0_B1-C2d3e";
+
+    public static YouTubeInputStream loopback(java.util.function.Consumer<Request> send) {
+        return new YouTubeInputStream(ID, new RadioCancellation(), send);
+    }
 
     @Test
     void productionResolversHandleVideosBeforeDirectHttpOnBothDevices() throws Exception {

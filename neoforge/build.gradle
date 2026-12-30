@@ -215,11 +215,25 @@ shadowJar {
 }
 assemble.dependsOn shadowJar
 
+tasks.register('youtubeJars', Exec) {
+    dependsOn shadowJar
+    inputs.file shadowJar.archiveFile
+    inputs.files 'scripts/package_youtube.py', 'scripts/youtube-tools.json'
+    outputs.dir layout.buildDirectory.dir('youtube')
+    commandLine System.getProperty('os.name').startsWith('Windows') ? 'python' : 'python3',
+            project.file('scripts/package_youtube.py'), shadowJar.archiveFile.get().asFile
+}
+
 // FML discovers the production mod only from mods/. The fixture is a separate mod.
 ['clientSmoke', 'serverSmoke', 'tableClientSmoke', 'tableReopenSmoke'].each { name ->
     def runDir = layout.buildDirectory.dir("smoke/" + name)
     def stage = tasks.register("stage" + name.capitalize(), Sync) {
-        from shadowJar
+        if (name == 'serverSmoke' && project.hasProperty('youtubeSmoke')) {
+            dependsOn 'youtubeJars'
+            from(layout.buildDirectory.dir('youtube')) { include '*-youtube-server-linux-x64.jar' }
+        } else {
+            from shadowJar
+        }
         into runDir.map { it.dir('mods') }
     }
     tasks.named("run" + name.capitalize()) {

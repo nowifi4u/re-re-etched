@@ -29,6 +29,7 @@ public final class RadioStatusMessages {
         var failure = RadioReconnectPolicy.classifyCause(cause).orElse(null);
         if (failure != null && (failure.code() == RadioFailure.Code.SOUNDCLOUD_PROTECTED
                 || failure.code() == RadioFailure.Code.YOUTUBE_DISABLED
+                || failure.code() == RadioFailure.Code.YOUTUBE_SIGN_IN
                 || failure.code() == RadioFailure.Code.YOUTUBE_FAILED)) {
             return failure(failure);
         }
@@ -42,6 +43,7 @@ public final class RadioStatusMessages {
         String suffix = switch (failure.code()) {
             case SOUNDCLOUD_PROTECTED -> "soundcloud_protected";
             case YOUTUBE_DISABLED -> "youtube_disabled";
+            case YOUTUBE_SIGN_IN -> "youtube_sign_in";
             case YOUTUBE_FAILED -> "youtube_failed";
             case INVALID_URL -> "invalid_url";
             case BLOCKED_ADDRESS, UNSAFE_HTTP_STATE -> "blocked_address";

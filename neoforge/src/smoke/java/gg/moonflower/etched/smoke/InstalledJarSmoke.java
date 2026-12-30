@@ -1,5 +1,6 @@
 package gg.moonflower.etched.smoke;
 
+import gg.moonflower.etched.common.youtube.YouTubeLink;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -34,6 +35,13 @@ public final class InstalledJarSmoke {
         if (!Files.isRegularFile(jar) || !jar.getParent().equals(Path.of("mods").toRealPath())) {
             throw new IllegalStateException("Expected installed Re-Etched JAR, got " + jar);
         }
+        boolean bundled = jar.getFileName().toString().endsWith("-youtube-server-linux-x64.jar");
+        for (String file : new String[]{"sha256.properties", "yt-dlp", "deno", "ffmpeg"}) {
+            try (var stream = YouTubeLink.class.getResourceAsStream("/META-INF/etched-youtube/linux-x64/" + file)) {
+                if (bundled != (stream != null && stream.read() >= 0))
+                    throw new IllegalStateException("Unexpected media tool packaging for " + file);
+            }
+        }
         Files.writeString(Path.of("result.txt"), "PASS " + jar.getFileName() + " " + evidence + "\n");
     }
 
@@ -47,6 +55,8 @@ public final class InstalledJarSmoke {
         }
         try {
             boolean reopen = Boolean.getBoolean("etched.smoke.reopen");
+            if (event.getServer().getCommands().getDispatcher().findNode(java.util.List.of("etched", "youtubecheck")) == null)
+                throw new IllegalStateException("Missing YouTube diagnostics command");
             DiscWorldSmoke.run(event.getServer().overworld(), reopen);
             TableWorldSmoke.craftAndPlace(event.getServer().overworld(), reopen);
             BardWorldSmoke.run(event.getServer().overworld());
