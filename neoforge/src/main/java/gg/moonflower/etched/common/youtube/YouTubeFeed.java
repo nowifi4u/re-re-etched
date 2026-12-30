@@ -22,17 +22,17 @@ import static gg.moonflower.etched.common.youtube.YouTubePackets.*;
 /** Server-only, bounded pipe from yt-dlp to FFmpeg. Never wait for a process on the game thread. */
 final class YouTubeFeed implements YouTubeRelay.Feed {
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final ThreadPoolExecutor WORKERS = new ThreadPoolExecutor(0, 4, 30, TimeUnit.SECONDS,
+    private static final ThreadPoolExecutor WORKERS = new ThreadPoolExecutor(0, YouTubeSettings.STREAM_LIMIT, 30, TimeUnit.SECONDS,
             new SynchronousQueue<>(), Thread.ofPlatform().daemon().name("Etched YouTube ", 0).factory());
     private final ArrayBlockingQueue<Chunk> chunks = new ArrayBlockingQueue<>(4);
     private final CompletableFuture<Void> closed = new CompletableFuture<>();
     private Future<?> worker;
 
-    YouTubeFeed(YouTubeLink video) {
+    YouTubeFeed(YouTubeLink video, YouTubeSettings settings) {
         this(() -> {
             var tools = YouTubeBundle.load(FMLPaths.GAMEDIR.get());
             if (!tools.installed()) throw new IOException("Missing executable media tools");
-            return tools.pipeline(video);
+            return tools.pipeline(video, settings);
         });
     }
 

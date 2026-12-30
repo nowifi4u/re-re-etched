@@ -22,13 +22,56 @@ fork. Windows, macOS and Linux players all use the same client JAR.
    blank disc and label into the etching table, paste the link, and wait for
    the title and channel to load. Try the disc in a jukebox or boombox.
 
+## Change quality and limits while the server is running
+
+Edit the generated `[YouTube]` section of `config/etched-server.toml` on
+the host. If the world has an override at `<world>/serverconfig/etched-server.toml`,
+edit that file instead. Keep the other sections in the file. The defaults are
+shown below.
+
+```toml
+[YouTube]
+enabled = true
+bitrateKbps = 128
+sampleRateHz = 44100
+stereo = true
+maxDurationMinutes = 360
+maxStreams = 4
+maxListeners = 32
+maxPerPlayer = 2
+cooldownSeconds = 2
+timeoutSeconds = 45
+socketTimeoutSeconds = 10
+```
+
+Save the file and run **`etched reload`** in the server console or
+**`/etched reload`** as an operator in game. The command validates the active
+server file before applying it and reports the current quality. It does not
+reload other mods or player preferences. A running conversion keeps its original
+settings, including when a second listener joins it. To apply a quality change
+to the current video, stop every device playing it and start it again.
+Setting `enabled = false` blocks new playback and etching requests.
+
+| Setting | Accepted values | Effect |
+|---|---|---|
+| `bitrateKbps` | 64, 80, 96, 112, 128, 160, 192, 224, 256, 320 | Higher values increase upload per listener. Try 192 for stereo or 96 for mono. |
+| `sampleRateHz` | 32000, 44100, 48000 | MP3 output sample rate. |
+| `stereo` | true or false | Positional playback can still mix stereo down to mono on the client. |
+| `maxDurationMinutes` | 1–1440 | Longest video accepted by the media worker. |
+| `maxStreams` | 1–16 | Concurrent conversions. Lower this if the host is short on CPU or memory. |
+| `maxListeners` | 1–128 | Total active listening devices. |
+| `maxPerPlayer` | 1–16 | Active listening devices per player. |
+| `cooldownSeconds` | 0–60 | Delay between conversions started by the same player. |
+| `timeoutSeconds` | 10–55 | Stalled stream timeout at 20 server ticks per second. |
+| `socketTimeoutSeconds` | 1–45 | Timeout for each yt-dlp network operation. |
+
 ## What plays
 
 You can share `youtube.com/watch?v=…`, `music.youtube.com/watch?v=…`,
 `youtu.be/…`, mobile, Shorts, embed and archived live video links. Paste the
 full HTTP or HTTPS link. A watch link with a playlist plays its selected video
 once from the beginning. Playlist-only links, ongoing broadcasts, videos over
-six hours, private or account-restricted media, and paid content are unsupported.
+the configured duration, private or account-restricted media, and paid content are unsupported.
 Use media you have permission to play.
 
 The table uses YouTube's public oEmbed endpoint. If metadata is unavailable,
@@ -53,8 +96,7 @@ existing files on first use. There are no runtime tool downloads.
   is involved. The mod never reads browser cookies or stores account credentials.
   Try another public recording. If YouTube blocks the host, direct MP3 and
   Ogg links and the existing providers are still available.
-- **Resource limit** — Stop another stream or wait a few seconds. A new
-  conversion can start once every 40 server ticks per player.
+- **Resource limit** — Stop another stream or wait for the configured cooldown.
 - **Playback failed** — Check the server log for the failed tool. YouTube
   changes can require a newer tool bundle. Replace the server JAR with a
   rebuilt copy to update it.
@@ -63,13 +105,13 @@ existing files on first use. There are no runtime tool downloads.
 
 The server receives an 11-character video ID, constructs a fixed YouTube
 watch URL and pipes yt-dlp output through FFmpeg. Each listener pulls 16 KiB
-MP3 chunks over the Minecraft connection at about 128 kbps plus overhead
+MP3 chunks over the Minecraft connection at the configured bitrate plus overhead
 after initial buffering. No music file is kept. Other providers still use
 the original client-side HTTP transport.
 
 Listeners starting together share one conversion and have independent
 playback positions. A late listener starts a new conversion if the beginning
-has left the 1 MiB buffer. The server allows four concurrent conversions,
+has left the 1 MiB buffer. By default the server allows four concurrent conversions,
 32 listening devices in total and two per player. Stop, disconnect, stalled
 requests and server shutdown release resources. Very slow listeners may
 fall behind the buffer. This is intended for a trusted, allowlisted group.

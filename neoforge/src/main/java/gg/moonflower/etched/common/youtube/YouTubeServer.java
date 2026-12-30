@@ -1,5 +1,7 @@
 package gg.moonflower.etched.common.youtube;
 
+import gg.moonflower.etched.neoforge.Etched;
+import gg.moonflower.etched.neoforge.ServerConfigReload;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -26,13 +28,16 @@ public final class YouTubeServer {
     @SubscribeEvent
     public static void registerCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("etched").requires(source -> source.hasPermission(2))
+                .then(Commands.literal("reload").executes(context -> ServerConfigReload.execute(context.getSource())))
                 .then(Commands.literal("youtubecheck").executes(context -> {
                     var source = context.getSource();
                     if (!CHECKING.compareAndSet(false, true)) {
                         source.sendFailure(Component.literal("A YouTube tool check is already running."));
                         return 0;
                     }
-                    source.sendSuccess(() -> Component.literal("Checking bundled YouTube tools locally..."), false);
+                    var settings = Etched.YOUTUBE.settings();
+                    source.sendSuccess(() -> Component.literal("YouTube " + (settings.enabled() ? "enabled" : "disabled")
+                            + ". " + settings.quality() + ". Checking local tools..."), false);
                     Thread.ofVirtual().name("Etched YouTube check").start(() -> {
                         try {
                             YouTubeBundle.load(FMLPaths.GAMEDIR.get()).check();
@@ -52,7 +57,7 @@ public final class YouTubeServer {
     static void handle(ServerPlayer player, YouTubePackets.Request request) {
         if (relay == null) {
             MinecraftServer server = player.server;
-            relay = new YouTubeRelay(YouTubeFeed::new, (id, reply) -> {
+            relay = new YouTubeRelay(Etched.YOUTUBE::settings, YouTubeFeed::new, (id, reply) -> {
                 ServerPlayer target = server.getPlayerList().getPlayer(id);
                 if (target != null) PacketDistributor.sendToPlayer(target, reply);
             });

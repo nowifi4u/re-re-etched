@@ -4,16 +4,13 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.BiConsumer;
-import java.util.function.Function;
+import java.util.function.BiFunction;
+import java.util.function.Supplier;
 
 import static gg.moonflower.etched.common.youtube.YouTubePackets.*;
 
 /** Server-thread state. Listeners share a transcode, but pull at their own pace. */
 final class YouTubeRelay {
-    private static final int MAX_FEEDS = 4;
-    private static final int MAX_LISTENERS = 32;
-    private static final int MAX_PER_PLAYER = 2;
-    private static final int TIMEOUT = 45 * 20;
     private static final int WINDOW = 64; // 1 MiB per active feed
 
     interface Feed {
@@ -30,11 +27,14 @@ final class YouTubeRelay {
 
     private final Map<Key, Listener> listeners = new HashMap<>();
     private final Map<UUID, Integer> lastStart = new HashMap<>();
-    private final Function<YouTubeLink, Feed> start;
+    private final Supplier<YouTubeSettings> settings;
+    private final BiFunction<YouTubeLink, YouTubeSettings, Feed> start;
     private final BiConsumer<UUID, Reply> send;
     private int tick;
 
-    YouTubeRelay(Function<YouTubeLink, Feed> start, BiConsumer<UUID, Reply> send) {
+    YouTubeRelay(Supplier<YouTubeSettings> settings, BiFunction<YouTubeLink, YouTubeSettings, Feed> start,
+                 BiConsumer<UUID, Reply> send) {
+        this.settings = settings;
         this.start = start;
         this.send = send;
     }
@@ -55,8 +55,13 @@ final class YouTubeRelay {
             reject(key, FAILED);
             return;
         }
-        if (listeners.size() >= MAX_LISTENERS ||
-                listeners.keySet().stream().filter(k -> k.player.equals(player)).count() >= MAX_PER_PLAYER) {
+        var limits = settings.get();
+        if (!limits.enabled()) {
+            reject(key, DISABLED);
+            return;
+        }
+        if (listeners.size() >= limits.maxListeners() ||
+                listeners.keySet().stream().filter(k -> k.player.equals(player)).count() >= limits.maxPerPlayer()) {
             reject(key, BUSY);
             return;
         }
@@ -65,16 +70,16 @@ final class YouTubeRelay {
         Track track = listeners.values().stream().map(l -> l.track)
                 .filter(t -> t.id.equals(request.videoId()) && t.produced <= WINDOW).findFirst().orElse(null);
         if (track == null) {
-            if (listeners.values().stream().map(l -> l.track).distinct().count() >= MAX_FEEDS
-                    || lastStart.containsKey(player) && tick - lastStart.get(player) < 40) {
+            if (listeners.values().stream().map(l -> l.track).distinct().count() >= limits.maxStreams()
+                    || lastStart.containsKey(player) && tick - lastStart.get(player) < limits.cooldownSeconds() * 20) {
                 reject(key, BUSY);
                 return;
             }
             lastStart.put(player, tick);
-            track = new Track(request.videoId(), start.apply(new YouTubeLink(request.videoId(), false)));
+            track = new Track(request.videoId(), start.apply(new YouTubeLink(request.videoId(), false), limits));
         }
         track.listeners++;
-        listeners.put(key, new Listener(track, tick));
+        listeners.put(key, new Listener(track, tick, limits.timeoutSeconds() * 20));
     }
 
     void tick() {
@@ -85,7 +90,7 @@ final class YouTubeRelay {
             var entry = iterator.next();
             var listener = entry.getValue();
             Chunk chunk;
-            if (tick - listener.lastProgress >= TIMEOUT) {
+            if (tick - listener.lastProgress >= listener.timeoutTicks) {
                 chunk = Chunk.end(FAILED);
             } else {
                 if (!listener.waiting) continue;
@@ -131,12 +136,14 @@ final class YouTubeRelay {
 
     private static final class Listener {
         final Track track;
+        final int timeoutTicks;
         int cursor;
         int lastProgress;
         boolean waiting = true;
 
-        Listener(Track track, int tick) {
+        Listener(Track track, int tick, int timeoutTicks) {
             this.track = track;
+            this.timeoutTicks = timeoutTicks;
             this.lastProgress = tick;
         }
 

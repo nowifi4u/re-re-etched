@@ -40,18 +40,19 @@ record YouTubeTools(Path downloader, Path deno, Path ffmpeg) {
         }
     }
 
-    List<ProcessBuilder> pipeline(YouTubeLink video) {
+    List<ProcessBuilder> pipeline(YouTubeLink video, YouTubeSettings settings) {
         // Never use a shell, a supplied URL, user configuration, or browser credentials.
         var fetch = new ProcessBuilder(downloader.toString(), "--ignore-config", "--no-plugin-dirs",
                 "--no-cache-dir", "--no-playlist", "--quiet", "--no-warnings", "--no-progress",
                 "--no-js-runtimes", "--js-runtimes", "deno:" + deno, "--ffmpeg-location", ffmpeg.toString(),
-                "--socket-timeout", "10", "--retries", "1", "--extractor-retries", "1",
-                "--match-filters", "!is_live & duration <= 21600",
+                "--socket-timeout", Integer.toString(settings.socketTimeoutSeconds()), "--retries", "1", "--extractor-retries", "1",
+                "--match-filters", "!is_live & duration <= " + settings.maxDurationMinutes() * 60,
                 "-f", "bestaudio[protocol=https]/best[protocol=https]", "-o", "-", "--",
                 new YouTubeLink(video.id(), false).page().toString());
         var encode = new ProcessBuilder(ffmpeg.toString(), "-nostdin", "-hide_banner", "-loglevel", "error",
                 "-protocol_whitelist", "pipe", "-i", "pipe:0", "-map", "0:a:0", "-vn",
-                "-ac", "2", "-ar", "44100", "-c:a", "libmp3lame", "-b:a", "128k", "-f", "mp3", "pipe:1");
+                "-ac", settings.stereo() ? "2" : "1", "-ar", Integer.toString(settings.sampleRateHz()),
+                "-c:a", "libmp3lame", "-b:a", settings.bitrateKbps() + "k", "-f", "mp3", "pipe:1");
         return List.of(fetch, encode.redirectError(ProcessBuilder.Redirect.DISCARD));
     }
 }

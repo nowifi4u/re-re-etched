@@ -26,6 +26,7 @@ import gg.moonflower.etched.common.menu.AlbumCoverMenu;
 import gg.moonflower.etched.common.menu.RadioMenu;
 import gg.moonflower.etched.common.network.play.SetRadioStationPacket;
 import gg.moonflower.etched.common.youtube.YouTubePackets;
+import gg.moonflower.etched.common.youtube.YouTubeConfig;
 import gg.moonflower.etched.common.menu.AlbumJukeboxMenu;
 import gg.moonflower.etched.common.network.play.PlayLocalAlbumPacket;
 import gg.moonflower.etched.common.network.play.PlayMixedAlbumPacket;
@@ -62,6 +63,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.config.ConfigTracker;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
@@ -146,11 +148,13 @@ public final class Etched {
     public static final ModConfigSpec.BooleanValue USE_BOOMBOX_MENU;
     public static final ModConfigSpec.BooleanValue USE_ALBUM_COVER_MENU;
     public static final ModConfigSpec.BooleanValue ALLOW_PRIVATE_ETCHING_HOSTS;
+    public static final YouTubeConfig YOUTUBE;
     public static final ModConfigSpec.BooleanValue SHOW_NOTES;
     public static final ModConfigSpec.BooleanValue FORCE_STEREO;
     public static final ModConfigSpec.BooleanValue ALLOW_PRIVATE_NETWORK_STATIONS;
     private static final ModConfigSpec CLIENT_CONFIG;
     private static final ModConfigSpec SERVER_CONFIG;
+    private static ModConfig serverFile;
     static {
         var builder = new ModConfigSpec.Builder();
         builder.push("Boombox");
@@ -165,6 +169,7 @@ public final class Etched {
         ALLOW_PRIVATE_ETCHING_HOSTS = builder.comment("Allow the server to check media links on private networks.")
                 .define("Allow private media hosts", false);
         builder.pop();
+        YOUTUBE = new YouTubeConfig(builder);
         SERVER_CONFIG = builder.build();
 
         var client = new ModConfigSpec.Builder();
@@ -181,7 +186,7 @@ public final class Etched {
 
     public Etched(IEventBus bus, ModContainer container) {
         container.registerConfig(ModConfig.Type.CLIENT, CLIENT_CONFIG);
-        container.registerConfig(ModConfig.Type.SERVER, SERVER_CONFIG);
+        serverFile = ConfigTracker.INSTANCE.registerConfig(ModConfig.Type.SERVER, SERVER_CONFIG, container);
         COMPONENTS.register(bus);
         BLOCKS.register(bus);
         BLOCK_ENTITIES.register(bus);
@@ -204,6 +209,10 @@ public final class Etched {
         bus.addListener(Etched::creativeTab);
         NeoForge.EVENT_BUS.addListener(Etched::onGrindstoneChange);
         NeoForge.EVENT_BUS.addListener(Etched::onRadioTravel);
+    }
+
+    public static ModConfig serverConfig() {
+        return serverFile;
     }
 
     private static void onGrindstoneChange(GrindstoneEvent.OnPlaceItem event) {

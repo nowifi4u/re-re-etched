@@ -1,6 +1,9 @@
 package gg.moonflower.etched.smoke;
 
 import gg.moonflower.etched.common.youtube.YouTubeLink;
+import gg.moonflower.etched.neoforge.Etched;
+import gg.moonflower.etched.neoforge.ServerConfigReload;
+import net.minecraft.server.MinecraftServer;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -57,6 +60,7 @@ public final class InstalledJarSmoke {
             boolean reopen = Boolean.getBoolean("etched.smoke.reopen");
             if (event.getServer().getCommands().getDispatcher().findNode(java.util.List.of("etched", "youtubecheck")) == null)
                 throw new IllegalStateException("Missing YouTube diagnostics command");
+            if (!reopen) checkConfigReload(event.getServer());
             DiscWorldSmoke.run(event.getServer().overworld(), reopen);
             TableWorldSmoke.craftAndPlace(event.getServer().overworld(), reopen);
             BardWorldSmoke.run(event.getServer().overworld());
@@ -72,6 +76,35 @@ public final class InstalledJarSmoke {
             throw new IllegalStateException(e);
         } finally {
             event.getServer().halt(false);
+        }
+    }
+
+    private static void checkConfigReload(MinecraftServer server) throws IOException {
+        var dispatcher = server.getCommands().getDispatcher();
+        var source = server.createCommandSourceStack();
+        Path path = Etched.serverConfig().getFullPath();
+        String backup = Files.readString(path);
+        var before = Etched.YOUTUBE.settings();
+        var modified = backup.replace("bitrateKbps = " + before.bitrateKbps(), "bitrateKbps = 96")
+                .replace("sampleRateHz = " + before.sampleRateHz(), "sampleRateHz = 48000")
+                .replace("stereo = " + before.stereo(), "stereo = false");
+        try {
+            if (dispatcher.getRoot().getChild("etched").canUse(source.withPermission(0)))
+                throw new AssertionError("Non-operator can reload server settings");
+            Files.writeString(path, modified);
+            if (dispatcher.execute("etched reload", source) != 1) throw new AssertionError("Server reload failed");
+            var changed = Etched.YOUTUBE.settings();
+            if (changed.bitrateKbps() != 96 || changed.sampleRateHz() != 48000 || changed.stereo())
+                throw new AssertionError("Unexpected YouTube quality " + changed.quality());
+            Files.writeString(path, modified.replace("bitrateKbps = 96", "bitrateKbps = 97"));
+            if (dispatcher.execute("etched reload", source) != 0 || !Etched.YOUTUBE.settings().equals(changed))
+                throw new AssertionError("Invalid quality replaced the live server configuration");
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            throw new IOException(e);
+        } finally {
+            Files.writeString(path, backup);
+            if (ServerConfigReload.execute(source) != 1 || !Etched.YOUTUBE.settings().equals(before))
+                throw new AssertionError("Failed to restore server configuration");
         }
     }
 

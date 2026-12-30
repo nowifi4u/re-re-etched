@@ -22,7 +22,9 @@ class YouTubeRelayTest {
     private final List<TestFeed> feeds = new ArrayList<>();
     private final List<Reply> received = new ArrayList<>();
     private final List<UUID> recipients = new ArrayList<>();
-    private final YouTubeRelay relay = new YouTubeRelay(video -> {
+    private YouTubeSettings settings = YouTubeSettings.DEFAULT;
+    private final YouTubeRelay relay = new YouTubeRelay(() -> settings, (video, options) -> {
+        assertSame(settings, options);
         var feed = new TestFeed();
         feeds.add(feed);
         return feed;
@@ -30,6 +32,30 @@ class YouTubeRelayTest {
         received.add(reply);
         recipients.add(player);
     });
+
+    @Test
+    void appliesConfiguredLimitsAndDisableSwitchToNewRequests() {
+        settings = new YouTubeSettings(false, 192, 48000, true, 30, 1, 2, 1, 0, 10, 5);
+        relay.request(alice, new Request(1, VIDEO, false));
+        assertEquals(DISABLED, received.getLast().status());
+        assertTrue(feeds.isEmpty());
+        settings = new YouTubeSettings(true, 192, 48000, true, 30, 1, 2, 1, 0, 10, 5);
+        relay.request(alice, new Request(2, VIDEO, false));
+        relay.request(alice, new Request(3, VIDEO, false));
+        assertEquals(BUSY, received.get(1).status());
+        relay.request(bob, new Request(4, "Abcdefghijk", false));
+        assertEquals(BUSY, received.get(2).status());
+        relay.request(bob, new Request(5, VIDEO, false));
+        relay.request(UUID.randomUUID(), new Request(6, VIDEO, false));
+        assertEquals(BUSY, received.get(3).status());
+        assertEquals(1, feeds.size());
+        for (int i = 0; i < 200; i++) relay.tick();
+        assertEquals(1, feeds.getFirst().closes);
+        relay.request(alice, new Request(7, VIDEO, false));
+        relay.request(alice, new Request(7, "", true));
+        relay.request(alice, new Request(8, VIDEO, false));
+        assertEquals(3, feeds.size());
+    }
 
     @Test
     void listenersShareOneFeedButReadIndependentlyAndReceiveCleanEof() {

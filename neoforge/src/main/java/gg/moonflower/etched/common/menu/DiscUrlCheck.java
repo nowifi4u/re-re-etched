@@ -49,6 +49,7 @@ final class DiscUrlCheck {
             return CompletableFuture.supplyAsync(() -> {
                 URI uri = URI.create(url);
                 if (YouTubeLink.isProvider(uri)) {
+                    if (!Etched.YOUTUBE.enabled()) return Result.REJECTED;
                     var video = YouTubeLink.parse(uri);
                     if (video.isEmpty()) return Result.REJECTED;
                     try {

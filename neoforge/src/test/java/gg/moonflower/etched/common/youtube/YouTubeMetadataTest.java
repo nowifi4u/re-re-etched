@@ -32,7 +32,7 @@ class YouTubeMetadataTest {
     @Test
     void toolsOnlyReceiveTheCanonicalWatchUrlAndPipeInput() {
         var tools = YouTubeTools.in(Path.of("server with spaces"));
-        var pipeline = tools.pipeline(video);
+        var pipeline = tools.pipeline(video, YouTubeSettings.DEFAULT);
         var download = pipeline.getFirst().command();
         assertEquals(tools.downloader().toString(), download.getFirst());
         assertEquals("https://www.youtube.com/watch?v=abC-_012345", download.getLast());
@@ -41,5 +41,18 @@ class YouTubeMetadataTest {
         assertEquals("pipe", encoder.get(encoder.indexOf("-protocol_whitelist") + 1));
         assertEquals("pipe:0", encoder.get(encoder.indexOf("-i") + 1));
         assertEquals("pipe:1", encoder.getLast());
+    }
+
+    @Test
+    void passesConfiguredQualityAndLimitsToTheTools() {
+        var settings = new YouTubeSettings(true, 96, 48000, false, 25, 2, 10, 1, 5, 30, 7);
+        var commands = YouTubeTools.in(Path.of("tools")).pipeline(video, settings);
+        var fetch = commands.getFirst().command();
+        var encode = commands.getLast().command();
+        assertEquals("7", fetch.get(fetch.indexOf("--socket-timeout") + 1));
+        assertEquals("!is_live & duration <= 1500", fetch.get(fetch.indexOf("--match-filters") + 1));
+        assertEquals("96k", encode.get(encode.indexOf("-b:a") + 1));
+        assertEquals("48000", encode.get(encode.indexOf("-ar") + 1));
+        assertEquals("1", encode.get(encode.indexOf("-ac") + 1));
     }
 }

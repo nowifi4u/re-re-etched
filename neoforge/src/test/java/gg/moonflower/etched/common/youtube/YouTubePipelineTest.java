@@ -80,7 +80,7 @@ class YouTubePipelineTest {
             Files.copy(audio, fixture);
         }
         var java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
-        var relay = new YouTubeRelay(video -> new YouTubeFeed(() -> List.of(
+        var relay = new YouTubeRelay(() -> YouTubeSettings.DEFAULT, (video, options) -> new YouTubeFeed(() -> List.of(
                 new ProcessBuilder(java, source.toString(), mode, fixture.toString()),
                 new ProcessBuilder(java, source.toString(), "pipe").redirectError(ProcessBuilder.Redirect.INHERIT))),
                 (id, reply) -> {

@@ -39,7 +39,7 @@
   "screen.etched.radio.error.resource_limit": "Radio resource limit reached",
   "screen.etched.radio.error.timeout": "Radio connection timed out",
   "screen.etched.radio.error.soundcloud_protected": "SoundCloud: protected track. Choose another recording.",
-  "screen.etched.radio.error.youtube_disabled": "YouTube server tools unavailable. Check the server JAR and permissions.",
+  "screen.etched.radio.error.youtube_disabled": "YouTube is disabled or unavailable on this server.",
   "screen.etched.radio.error.youtube_sign_in": "YouTube blocked anonymous playback from this server.",
   "screen.etched.radio.error.youtube_failed": "YouTube playback failed. Check the video or server tools.",
   "screen.etched.radio.error.unsupported_audio": "Radio audio format is not supported",
