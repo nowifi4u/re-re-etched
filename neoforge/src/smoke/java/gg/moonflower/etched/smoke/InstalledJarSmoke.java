@@ -63,7 +63,7 @@ public final class InstalledJarSmoke {
         }
         try {
             boolean reopen = Boolean.getBoolean("etched.smoke.reopen");
-            if (event.getServer().getCommands().getDispatcher().findNode(java.util.List.of("etched", "youtubecheck")) == null)
+            if (event.getServer().getCommands().getDispatcher().findNode(java.util.List.of("etched", "youtubecheck", "online")) == null)
                 throw new IllegalStateException("Missing YouTube diagnostics command");
             if (!reopen) checkConfigReload(event.getServer());
             DiscWorldSmoke.run(event.getServer().overworld(), reopen);
@@ -95,7 +95,11 @@ public final class InstalledJarSmoke {
                 .replace("stereo = " + before.stereo(), "stereo = false");
         try {
             if (dispatcher.getRoot().getChild("etched").canUse(source.withPermission(0)))
-                throw new AssertionError("Non-operator can reload server settings");
+                throw new AssertionError("Non-operator can access server diagnostics or reload settings");
+            Files.writeString(path, modified.replace("enabled = true", "enabled = false"));
+            if (dispatcher.execute("etched reload", source) != 1 || Etched.YOUTUBE.enabled()
+                    || dispatcher.execute("etched youtubecheck online", source) != 0)
+                throw new AssertionError("Disabled YouTube allowed a network check");
             Files.writeString(path, modified);
             if (dispatcher.execute("etched reload", source) != 1) throw new AssertionError("Server reload failed");
             var changed = Etched.YOUTUBE.settings();

@@ -44,4 +44,10 @@ final class YouTubeAccess {
         blockedAt = clock.getAsLong();
         blockedStatus = status;
     }
+
+    synchronized long remainingSeconds(YouTubeSettings settings) {
+        if (blockedStatus == OK) return 0;
+        long elapsed = TimeUnit.NANOSECONDS.toSeconds(clock.getAsLong() - blockedAt);
+        return Math.max(0, settings.backoffSeconds() - elapsed);
+    }
 }

@@ -44,6 +44,19 @@ class YouTubeMetadataTest {
     }
 
     @Test
+    void onlineDiagnosticsOnlyEnableAdditionalReporting() {
+        var tools = YouTubeTools.in(Path.of("tools"));
+        var normal = tools.pipeline(video, YouTubeSettings.DEFAULT);
+        var check = tools.pipeline(video, YouTubeSettings.DEFAULT, true);
+        var args = new java.util.ArrayList<>(normal.getFirst().command());
+        args.set(args.indexOf("--no-warnings"), "--verbose");
+        assertEquals(args, check.getFirst().command());
+        assertEquals(normal.getLast().command(), check.getLast().command());
+        assertTrue(args.containsAll(List.of("--ignore-config", "--no-plugin-dirs", "--no-cache-dir")));
+        assertTrue(args.stream().noneMatch(option -> option.contains("cookies")));
+    }
+
+    @Test
     void passesConfiguredQualityAndLimitsToTheTools() {
         var settings = new YouTubeSettings(true, 96, 48000, false, 25, 2, 10, 1, 5, 30, 7, 5, 120);
         var commands = YouTubeTools.in(Path.of("tools")).pipeline(video, settings);

@@ -14,6 +14,8 @@ import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.network.chat.Component;
+import net.neoforged.neoforge.client.ClientCommandHandler;
+import net.neoforged.neoforge.client.ClientCommandSourceStack;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 
@@ -23,11 +25,56 @@ import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.stream.Stream;
+import java.util.function.Supplier;
 
 /** Edit and save the installed mod's actual NeoForge screen, then open a source with no connection. */
 final class YouTubeClientSmoke {
     private static HttpServer fixture;
     private static boolean previousPolicy;
+    private static boolean diagnosticStarted;
+    private static String diagnosticResult;
+
+    static boolean checkCommand(Minecraft game, String role) {
+        var commands = ClientCommandHandler.getDispatcher();
+        if (commands == null) return false;
+        if (commands.findNode(java.util.List.of("etchedclient", "youtubecheck", "online")) == null)
+            throw new AssertionError("Missing client diagnostics");
+        boolean local = YouTubeBundle.localClient();
+        boolean online = "online".equals(System.getenv("ETCHED_TEST_YOUTUBE_CHECK")) && role.equals("B");
+        if (local && System.getenv("ETCHED_TEST_YOUTUBE_CHECK") == null) return true;
+        if (!diagnosticStarted) {
+            diagnosticStarted = true;
+            var player = game.player;
+            var source = new ClientCommandSourceStack(player, player.position(), player.getRotationVector(), 0,
+                    player.getName().getString(), player.getDisplayName(), player) {
+                @Override public void sendSuccess(Supplier<Component> message, boolean broadcast) {
+                    super.sendSuccess(message, broadcast);
+                    String text = message.get().getString();
+                    if (text.contains("check passed")) diagnosticResult = text;
+                }
+
+                @Override public void sendFailure(Component message) {
+                    super.sendFailure(message);
+                    diagnosticResult = message.getString();
+                }
+            };
+            try {
+                String command = "etchedclient youtubecheck" + (online || !local ? " online" : "");
+                if (commands.execute(command, source) != (local ? 1 : 0))
+                    throw new AssertionError("Wrong result for " + command);
+                if (local && commands.execute(command, ClientCommandHandler.getSource()) != 0)
+                    throw new AssertionError("Overlapping client check was accepted");
+            } catch (com.mojang.brigadier.exceptions.CommandSyntaxException error) {
+                throw new AssertionError(error);
+            }
+        }
+        if (diagnosticResult == null) return false;
+        if (!local ? !diagnosticResult.contains("server relay")
+                : online ? !diagnosticResult.contains("passed online") && !diagnosticResult.contains("BOT_CHECK")
+                : !diagnosticResult.contains("passed offline"))
+            throw new AssertionError(diagnosticResult);
+        return true;
+    }
 
     /** Optional authorized music fixture. Only the test process permits this loopback URL. */
     static String serveMusic(String file) throws IOException {

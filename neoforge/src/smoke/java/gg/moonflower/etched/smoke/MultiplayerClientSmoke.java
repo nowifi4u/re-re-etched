@@ -43,6 +43,7 @@ public final class MultiplayerClientSmoke {
         var state = game.level.getBlockState(pos);
         if (!state.is(Blocks.JUKEBOX) || game.player.distanceToSqr(pos.getCenter()) > 16) return;
         if (!joined) {
+            if (!YouTubeClientSmoke.checkCommand(game, role)) return;
             MultiplayerSmoke.mark("joined-" + role);
             joined = true;
         }

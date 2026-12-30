@@ -51,19 +51,64 @@ quality settings, valid values are preserved.
 3. Give each friend one of the client JARs above for their instance's
    `mods/` directory. No separate program, account or extra port is needed.
 4. Start the server. For relay playback, run `etched youtubecheck` in the
-   console. An operator can also use `/etched youtubecheck` in game.
-   This unpacks the tools and checks
-   that yt-dlp and Deno start and FFmpeg can encode MP3. It makes no YouTube
-   request. A successful check confirms local execution only.
+   console to test the bundled tools. Use `etched youtubecheck online` to
+   test anonymous audio from the host. See the diagnostic commands below.
 5. Paste a public video link into a radio and press Play. For a disc, put a
    blank disc and label into the etching table, paste the link, and wait for
    the title and channel to load. Try the disc in a jukebox or boombox.
+
+## Check playback from the server or a player's computer
+
+| Where to run it | Offline tool check | Optional live check |
+|---|---|---|
+| Server console | `etched youtubecheck` | `etched youtubecheck online` |
+| Operator in chat | `/etched youtubecheck` | `/etched youtubecheck online` |
+| Player using a local JAR | `/etchedclient youtubecheck` | `/etchedclient youtubecheck online` |
+
+The server commands require permission level 2. A player can run the
+client command without operator privileges. The portable client points
+players to the server operator and makes no YouTube request.
+
+The offline check unpacks and checks yt-dlp, Deno and the FFmpeg MP3
+encoder. The **online** check also contacts YouTube for the short public
+speech clip [Me at the zoo](https://www.youtube.com/watch?v=jNQXAC9IVRw).
+It uses the regular download and conversion pipeline, verifies that the
+first chunk decodes to PCM, then closes the stream. It saves no media and
+plays no sound. A pass confirms anonymous access to that clip at that time.
+The host and each local client can get different results.
+
+Checks run in the background. Wait for the second message in chat or the
+server console. Only one check runs per side at a time. The online check
+honors `enabled`, request spacing, stream timeout and the shared pause after
+a bot check or rate limit. No checks are sent automatically on startup.
+
+| Result | What to check |
+|---|---|
+| `TOOLS` | JAR platform, executable permissions and available space. |
+| `BOT_CHECK` | YouTube requested bot verification. No audio was returned. Repeated checks during the pause send no requests. |
+| `RATE_LIMIT` | Wait for the cooldown and reduce the frequency of new downloads. |
+| `SIGN_IN_REQUIRED` | Anonymous playback was refused. The mod never requests an account. |
+| `PO_TOKEN` | yt-dlp reported formats that require Proof of Origin. See the compatibility notes below. |
+| `HTTP 403` or `NO_FORMAT` | The media request was forbidden or no supported HTTPS format was found. Neither result alone establishes the cause. |
+| `NETWORK` or timeout | Check DNS, TLS, outbound HTTPS and the host's network policy. |
+| `DECODE` | Audio bytes arrived but did not decode as MP3. Check the bundle and the client or server log. |
+
+### Proof of Origin compatibility
+
+The pinned yt-dlp executables include [EJS](https://github.com/yt-dlp/yt-dlp/wiki/EJS)
+and the JAR supplies Deno. This handles player JavaScript. YouTube can
+separately require [Proof of Origin](https://github.com/yt-dlp/yt-dlp/wiki/PO-Token-Guide)
+for particular formats. This build bundles no token provider and disables
+external plugin discovery. A missing provider alone does not establish a
+token failure. yt-dlp's [known issues](https://github.com/yt-dlp/yt-dlp/issues/3766)
+explain why a provider cannot clear an existing anonymous-access block.
+The checks leave network routing and account settings untouched.
 
 ## Change client settings in game
 
 Open **Mods → Re-Etched → Config → Client → YouTube**. Use **Done** to
 save changes. The next playback uses the new settings. Stop and restart
-the current track to apply a quality change. There is no client command.
+the current track to apply a quality change. No reload command is needed.
 The same settings are stored in the instance's `config/etched-client.toml`.
 
 ```toml
@@ -230,6 +275,11 @@ client and NeoForge configuration screen. With the same property,
 packaged server on localhost. It starts with pre-YouTube client and server
 files and verifies the migrated files after shutdown. This also creates a
 disposable EULA-accepted world. Substitute another platform suffix as needed.
+For a JAR matching the test machine, set `ETCHED_TEST_YOUTUBE_CHECK=offline`
+to exercise the local tool check in multiplayer. Setting it to `online`
+also tests live command reporting on one local client. This test accepts
+either verified audio or a correctly reported bot check. Only verified
+audio establishes successful playback.
 
 On Linux x64, run `sh neoforge/scripts/check_youtube_bundle.sh` with a JDK
 to verify extraction, tool execution and a synthetic WebM-to-MP3 conversion.

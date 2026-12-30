@@ -19,10 +19,13 @@ class YouTubeAccessTest {
         clock.addAndGet(TimeUnit.SECONDS.toNanos(3));
         assertEquals(OK, access.await(settings));
         access.blocked(SIGN_IN);
+        assertEquals(120, access.remainingSeconds(settings));
         assertEquals(SIGN_IN, access.await(settings));
         clock.addAndGet(TimeUnit.SECONDS.toNanos(119));
+        assertEquals(1, access.remainingSeconds(settings));
         assertEquals(SIGN_IN, access.await(settings));
         clock.addAndGet(TimeUnit.SECONDS.toNanos(1));
+        assertEquals(0, access.remainingSeconds(settings));
         assertEquals(OK, access.await(settings));
         access.blocked(BUSY);
         assertEquals(BUSY, access.await(settings));

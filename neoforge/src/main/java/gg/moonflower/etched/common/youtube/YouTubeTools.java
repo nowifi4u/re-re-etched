@@ -46,9 +46,13 @@ record YouTubeTools(Path downloader, Path deno, Path ffmpeg) {
     }
 
     List<ProcessBuilder> pipeline(YouTubeLink video, YouTubeSettings settings) {
+        return pipeline(video, settings, false);
+    }
+
+    List<ProcessBuilder> pipeline(YouTubeLink video, YouTubeSettings settings, boolean diagnostic) {
         // Never use a shell, a supplied URL, user configuration, or browser credentials.
         var fetch = new ProcessBuilder(downloader.toString(), "--ignore-config", "--no-plugin-dirs",
-                "--no-cache-dir", "--no-playlist", "--quiet", "--no-warnings", "--no-progress",
+                "--no-cache-dir", "--no-playlist", "--quiet", diagnostic ? "--verbose" : "--no-warnings", "--no-progress",
                 "--no-js-runtimes", "--js-runtimes", "deno:" + deno, "--ffmpeg-location", ffmpeg.toString(),
                 "--socket-timeout", Integer.toString(settings.socketTimeoutSeconds()), "--retries", "1", "--extractor-retries", "1",
                 "--match-filters", "!is_live & duration <= " + settings.maxDurationMinutes() * 60,
