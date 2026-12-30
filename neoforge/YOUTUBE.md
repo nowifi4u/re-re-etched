@@ -8,14 +8,15 @@ Follow the [upgrade steps](../README.md#install-or-update). Install one matching
 
 | Machine | JAR filename ending |
 |---|---|
-| Linux x64 server that streams audio to players | `-youtube-server-linux-x64.jar` |
+| Windows x64 server | `-youtube-server-windows-x64.jar` |
+| Linux x64 server | `-youtube-server-linux-x64.jar` |
 | Player using the server stream on any OS | `-youtube-client.jar` |
 | Player streaming directly on Windows | `-youtube-local-windows-x64.jar` |
 | Player streaming directly on macOS or Linux | `-youtube-local-<os>-<cpu>.jar` |
 
 For `<os>` use `macos` or `linux`. Match `<cpu>` to Minecraft's Java runtime, either `arm64` or `x64`.
 
-Players can mix modes. Local playback uses the player's network and never falls back to the server. The server still looks up disc titles when etching.
+Both server JARs stream YouTube audio to relay clients and include Yandex Music support. Players can mix modes. Local playback uses the player's network and never falls back to the server.
 
 The machine processing audio needs outbound HTTPS, writable storage and permission to run bundled programs. Linux requires glibc. Allow about 1 GiB free on the host.
 
@@ -40,4 +41,4 @@ Defaults are 128 kbps, 44.1 kHz stereo. Adjust `bitrateKbps`, `sampleRateHz`, `s
 
 ## Build
 
-With JDK 21 and Python 3.11+, run `./gradlew -p neoforge youtubeJars` from the repository root. The output folder includes `SHA256SUMS`.
+With JDK 21 and Python 3.11+, run `./gradlew -p neoforge youtubeJars` from the repository root. On Windows use `.\gradlew.bat -p neoforge youtubeJars`. The output folder includes `SHA256SUMS`.

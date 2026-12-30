@@ -1,4 +1,4 @@
-"""Build the relay client, Linux server and optional local-playback clients."""
+"""Build the relay client, dedicated servers and optional local-playback clients."""
 import argparse
 import fnmatch
 import hashlib
@@ -12,6 +12,7 @@ HERE = Path(__file__).resolve().parent
 BUILD = HERE.parent / "build"
 PREFIX = "META-INF/etched-youtube/"
 MANIFEST = HERE / "youtube-tools.json"
+SERVER_PLATFORMS = ("linux-x64", "windows-x64")
 
 
 def digest(path):
@@ -76,18 +77,22 @@ def bundle(original):
     out = BUILD / "youtube"
     out.mkdir(exist_ok=True)
     client = out / (original.stem + "-youtube-client.jar")
-    server = out / (original.stem + "-youtube-server-linux-x64.jar")
     shutil.copyfile(original, client)
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     platforms = manifest["platforms"]
-    write_bundle(original, server, "linux-x64", platforms["linux-x64"], manifest["licenses"], False)
-    outputs = [client, server]
+    outputs = [client]
+    servers = {}
+    for platform in SERVER_PLATFORMS:
+        server = out / (original.stem + "-youtube-server-" + platform + ".jar")
+        write_bundle(original, server, platform, platforms[platform], manifest["licenses"], False)
+        servers[platform] = server
+        outputs.append(server)
     for platform, tools in platforms.items():
         local = out / (original.stem + "-youtube-local-" + platform + ".jar")
-        if platform == "linux-x64":
+        if platform in servers:
             # Reuse the verified, compressed server tools. Only local clients have the marker.
             temporary = local.with_suffix(".part")
-            shutil.copyfile(server, temporary)
+            shutil.copyfile(servers[platform], temporary)
             with zipfile.ZipFile(temporary, "a") as jar:
                 jar.writestr(PREFIX + "local-client", platform)
             temporary.replace(local)

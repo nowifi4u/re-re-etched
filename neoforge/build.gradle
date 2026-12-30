@@ -225,13 +225,16 @@ tasks.register('youtubeJars', Exec) {
             project.file('scripts/package_youtube.py'), shadowJar.archiveFile.get().asFile
 }
 
+// Stage the native relay for both dedicated and mixed-client smoke runs.
+def youtubeServerPlatform = System.getProperty('os.name').startsWith('Windows') ? 'windows-x64' : 'linux-x64'
+
 // FML discovers the production mod only from mods/. The fixture is a separate mod.
 ['clientSmoke', 'serverSmoke', 'tableClientSmoke', 'tableReopenSmoke'].each { name ->
     def runDir = layout.buildDirectory.dir("smoke/" + name)
     def stage = tasks.register("stage" + name.capitalize(), Sync) {
         if (name == 'serverSmoke' && project.hasProperty('youtubeSmoke')) {
             dependsOn 'youtubeJars'
-            from(layout.buildDirectory.dir('youtube')) { include '*-youtube-server-linux-x64.jar' }
+            from(layout.buildDirectory.dir('youtube')) { include "*-youtube-server-${youtubeServerPlatform}.jar" }
         } else if (name == 'clientSmoke' && project.hasProperty('youtubeLocalSmoke')) {
             dependsOn 'youtubeJars'
             from(layout.buildDirectory.dir('youtube')) { include "*-youtube-local-${project.property('youtubeLocalSmoke')}.jar" }
@@ -312,7 +315,7 @@ tasks.register('runMultiplayerSmoke', Exec) {
             def bundle = { suffix ->
                 fileTree(layout.buildDirectory.dir('youtube')).matching { include "*-youtube-${suffix}.jar" }.singleFile.absolutePath
             }
-            spec.server = bundle('server-linux-x64')
+            spec.server = bundle("server-${youtubeServerPlatform}")
             spec.relay = bundle('client')
             spec.local = bundle("local-${project.property('youtubeLocalSmoke')}")
         }

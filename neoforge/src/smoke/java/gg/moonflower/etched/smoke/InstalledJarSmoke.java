@@ -3,10 +3,15 @@ package gg.moonflower.etched.smoke;
 import gg.moonflower.etched.common.youtube.YouTubeBundle;
 import gg.moonflower.etched.neoforge.Etched;
 import gg.moonflower.etched.neoforge.ServerConfigReload;
+import net.minecraft.commands.CommandSource;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.zip.ZipFile;
 import net.neoforged.fml.ModList;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.item.Item;
@@ -33,22 +38,32 @@ public final class InstalledJarSmoke {
         NeoForge.EVENT_BUS.addListener(TableWorldSmoke::preparePlayer);
     }
 
-    static void pass(String evidence) throws IOException {
+    private static Path installedJar() throws IOException {
         Path jar = ModList.get().getModFileById("etched").getFile().getFilePath().toRealPath();
         if (!Files.isRegularFile(jar) || !jar.getParent().equals(Path.of("mods").toRealPath())) {
             throw new IllegalStateException("Expected installed Re-Etched JAR, got " + jar);
         }
+        return jar;
+    }
+
+    static void pass(String evidence) throws IOException {
+        Path jar = installedJar();
         String name = jar.getFileName().toString();
         boolean local = name.contains("-youtube-local-");
         if (local != YouTubeBundle.localClient()) throw new IllegalStateException("Wrong playback mode for " + name);
-        boolean bundled = local || name.endsWith("-youtube-server-linux-x64.jar");
-        String platform = local ? name.substring(name.indexOf("-youtube-local-") + "-youtube-local-".length(),
-                name.length() - 4) : "linux-x64";
-        for (String file : new String[]{"sha256.properties", "yt-dlp", "deno", "ffmpeg"}) {
-            try (var stream = YouTubeBundle.class.getResourceAsStream("/META-INF/etched-youtube/" + platform + "/" + file)) {
-                if (bundled != (stream != null && stream.read() >= 0))
-                    throw new IllegalStateException("Unexpected media tool packaging for " + file);
+        String marker = local ? "-youtube-local-" : "-youtube-server-";
+        String root = "META-INF/etched-youtube/";
+        if (name.contains(marker)) {
+            String platform = name.substring(name.indexOf(marker) + marker.length(), name.length() - 4);
+            for (String file : new String[]{"sha256.properties", "yt-dlp", "deno", "ffmpeg"}) {
+                try (var stream = YouTubeBundle.class.getResourceAsStream("/" + root + platform + "/" + file)) {
+                    if (stream == null || stream.read() < 0)
+                        throw new IllegalStateException("Missing " + platform + " media tool " + file);
+                }
             }
+        } else try (var zip = new ZipFile(jar.toFile())) {
+            if (zip.stream().anyMatch(entry -> entry.getName().startsWith(root)))
+                throw new IllegalStateException("Unexpected bundled tools in " + name);
         }
         Files.writeString(Path.of("result.txt"), "PASS " + jar.getFileName() + " " + evidence + "\n");
     }
@@ -65,7 +80,10 @@ public final class InstalledJarSmoke {
             boolean reopen = Boolean.getBoolean("etched.smoke.reopen");
             if (event.getServer().getCommands().getDispatcher().findNode(java.util.List.of("etched", "youtubecheck", "online")) == null)
                 throw new IllegalStateException("Missing YouTube diagnostics command");
-            if (!reopen) checkConfigReload(event.getServer());
+            if (!reopen) {
+                checkConfigReload(event.getServer());
+                checkServerTools(event.getServer());
+            }
             DiscWorldSmoke.run(event.getServer().overworld(), reopen);
             TableWorldSmoke.craftAndPlace(event.getServer().overworld(), reopen);
             BardWorldSmoke.run(event.getServer().overworld());
@@ -82,6 +100,32 @@ public final class InstalledJarSmoke {
         } finally {
             event.getServer().halt(false);
         }
+    }
+
+    private static void checkServerTools(MinecraftServer server) throws IOException {
+        if (!installedJar().getFileName().toString().contains("-youtube-server-")) return;
+        // Other hosts can inspect the bundle but cannot execute an x64 Windows or Linux binary.
+        String os = System.getProperty("os.name");
+        if (!(os.startsWith("Windows") || os.equals("Linux")) || !System.getProperty("os.arch").matches("amd64|x86_64")) return;
+        var result = new CompletableFuture<String>();
+        var console = server.createCommandSourceStack().withSource(new CommandSource() {
+            @Override public boolean acceptsSuccess() { return true; }
+            @Override public boolean acceptsFailure() { return true; }
+            @Override public boolean shouldInformAdmins() { return false; }
+            @Override public void sendSystemMessage(Component message) {
+                String text = message.getString();
+                if (text.startsWith("YouTube server check ")) result.complete(text);
+            }
+        });
+        try {
+            if (server.getCommands().getDispatcher().execute("etched youtubecheck", console) != 1)
+                throw new AssertionError("Server tool check did not start");
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException error) {
+            throw new IOException(error);
+        }
+        result.orTimeout(75, TimeUnit.SECONDS);
+        server.managedBlock(result::isDone);
+        if (!result.join().contains("passed offline")) throw new AssertionError(result.join());
     }
 
     private static void checkConfigReload(MinecraftServer server) throws IOException {
