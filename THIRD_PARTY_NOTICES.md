@@ -124,19 +124,20 @@ The build verifies the binary hash and relocates `net.sourceforge.jaad` to
 service registration is excluded: Re-Etched invokes the AAC decoder directly.
 HLS transport and the bounded fragmented-MP4 demuxer are implemented in Re-Etched.
 
-## Optional NeoForge Linux x64 server bundle
+## Optional NeoForge server and local client bundles
 
-The private server build contains three unmodified executables, invoked as
-separate processes. The portable client build excludes them. The package URLs
-and checksums are recorded in `neoforge/scripts/youtube-tools.json` and inside
-the server JAR under `META-INF/etched-youtube/linux-x64/`.
+The private server build and each platform-specific local client contain three
+unmodified executables, invoked as separate processes. The portable relay client
+excludes them. Package URLs and checksums are recorded in
+`neoforge/scripts/youtube-tools.json` and inside each bundle under
+`META-INF/etched-youtube/<platform>/`.
 
 - [yt-dlp 2026.12.12](https://github.com/yt-dlp/yt-dlp/releases/tag/2026.12.12)
   includes third-party components in its PyInstaller distribution. See the
   included upstream notices and the GPLv3 license text.
 - [Deno 2.9.10](https://github.com/denoland/deno/tree/v2.9.10) is distributed
-  under the MIT license. The server bundle includes the Deno license.
-- [FFmpeg 9.0.2](https://ffmpeg.org/releases/) comes from the
-  [imageio-ffmpeg 0.8.2 Linux x64 wheel](https://pypi.org/project/imageio-ffmpeg/0.8.2/).
+  under the MIT license. Each bundle includes the Deno license.
+- [FFmpeg](https://ffmpeg.org/releases/) comes from the corresponding
+  [imageio-ffmpeg 0.8.2 platform wheel](https://pypi.org/project/imageio-ffmpeg/0.8.2/).
   The executable reports its configuration and licensing via `ffmpeg -version`
   and `ffmpeg -L`. The Python wrapper is not included.

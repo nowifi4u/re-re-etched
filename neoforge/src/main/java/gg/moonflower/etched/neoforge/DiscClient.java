@@ -26,6 +26,9 @@ import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.client.gui.ConfigurationScreen;
+import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 
@@ -63,6 +66,8 @@ public final class DiscClient {
 
     @SubscribeEvent
     public static void clientSetup(FMLClientSetupEvent event) {
+        ModList.get().getModContainerById("etched").orElseThrow()
+                .registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         event.enqueueWork(() -> {
             var radio = RadioClientRuntime.getInstance();
             radio.initialize();

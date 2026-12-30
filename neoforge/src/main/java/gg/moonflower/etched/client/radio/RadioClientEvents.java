@@ -4,6 +4,7 @@ import gg.moonflower.etched.client.RemoteRecordPlayback;
 import gg.moonflower.etched.client.radio.source.YouTubeInputStream;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.GameShuttingDownEvent;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -13,6 +14,11 @@ import net.neoforged.fml.common.EventBusSubscriber;
 public final class RadioClientEvents {
 
     private RadioClientEvents() {
+    }
+
+    @SubscribeEvent
+    public static void tick(ClientTickEvent.Post event) {
+        YouTubeInputStream.tickLocal();
     }
 
     @SubscribeEvent

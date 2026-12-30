@@ -6,11 +6,16 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
-/** The server runs only the bundled media tools, using fixed arguments. */
+/** Run only the bundled media tools, using fixed arguments. */
 record YouTubeTools(Path downloader, Path deno, Path ffmpeg) {
+    static String executable(String name) {
+        return java.io.File.separatorChar == '\\' ? name + ".exe" : name;
+    }
+
     static YouTubeTools in(Path directory) {
         Path root = directory.toAbsolutePath();
-        return new YouTubeTools(root.resolve("yt-dlp"), root.resolve("deno"), root.resolve("ffmpeg"));
+        return new YouTubeTools(root.resolve(executable("yt-dlp")), root.resolve(executable("deno")),
+                root.resolve(executable("ffmpeg")));
     }
 
     boolean installed() {

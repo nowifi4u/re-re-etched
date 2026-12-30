@@ -27,6 +27,7 @@ import gg.moonflower.etched.common.menu.RadioMenu;
 import gg.moonflower.etched.common.network.play.SetRadioStationPacket;
 import gg.moonflower.etched.common.youtube.YouTubePackets;
 import gg.moonflower.etched.common.youtube.YouTubeConfig;
+import net.neoforged.fml.event.config.ModConfigEvent;
 import gg.moonflower.etched.common.menu.AlbumJukeboxMenu;
 import gg.moonflower.etched.common.network.play.PlayLocalAlbumPacket;
 import gg.moonflower.etched.common.network.play.PlayMixedAlbumPacket;
@@ -149,6 +150,7 @@ public final class Etched {
     public static final ModConfigSpec.BooleanValue USE_ALBUM_COVER_MENU;
     public static final ModConfigSpec.BooleanValue ALLOW_PRIVATE_ETCHING_HOSTS;
     public static final YouTubeConfig YOUTUBE;
+    public static final YouTubeConfig CLIENT_YOUTUBE;
     public static final ModConfigSpec.BooleanValue SHOW_NOTES;
     public static final ModConfigSpec.BooleanValue FORCE_STEREO;
     public static final ModConfigSpec.BooleanValue ALLOW_PRIVATE_NETWORK_STATIONS;
@@ -181,10 +183,13 @@ public final class Etched {
         ALLOW_PRIVATE_NETWORK_STATIONS = client.comment("Allow private network stations on trusted servers.")
                 .define("Allow Private Network Stations", false);
         client.pop();
+        CLIENT_YOUTUBE = new YouTubeConfig(client, true);
         CLIENT_CONFIG = client.build();
     }
 
     public Etched(IEventBus bus, ModContainer container) {
+        bus.addListener((ModConfigEvent.Loading event) -> configChanged(event.getConfig()));
+        bus.addListener((ModConfigEvent.Reloading event) -> configChanged(event.getConfig()));
         container.registerConfig(ModConfig.Type.CLIENT, CLIENT_CONFIG);
         serverFile = ConfigTracker.INSTANCE.registerConfig(ModConfig.Type.SERVER, SERVER_CONFIG, container);
         COMPONENTS.register(bus);
@@ -209,6 +214,15 @@ public final class Etched {
         bus.addListener(Etched::creativeTab);
         NeoForge.EVENT_BUS.addListener(Etched::onGrindstoneChange);
         NeoForge.EVENT_BUS.addListener(Etched::onRadioTravel);
+    }
+
+    private static void configChanged(ModConfig file) {
+        var spec = file.getSpec();
+        if (spec == CLIENT_CONFIG || spec == SERVER_CONFIG) {
+            var config = spec == CLIENT_CONFIG ? CLIENT_YOUTUBE : YOUTUBE;
+            com.mojang.logging.LogUtils.getLogger().info("Etched YouTube settings in {} ({})",
+                    file.getFileName(), config.summary());
+        }
     }
 
     public static ModConfig serverConfig() {

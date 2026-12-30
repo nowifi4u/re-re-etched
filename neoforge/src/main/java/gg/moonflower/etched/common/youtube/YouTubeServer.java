@@ -57,7 +57,11 @@ public final class YouTubeServer {
     static void handle(ServerPlayer player, YouTubePackets.Request request) {
         if (relay == null) {
             MinecraftServer server = player.server;
-            relay = new YouTubeRelay(Etched.YOUTUBE::settings, YouTubeFeed::new, (id, reply) -> {
+            relay = new YouTubeRelay(Etched.YOUTUBE::settings, (video, settings) -> {
+                if (Etched.YOUTUBE.logPlayback())
+                    com.mojang.logging.LogUtils.getLogger().info("Starting YouTube server relay at {}", settings.quality());
+                return new YouTubeFeed(video, settings);
+            }, (id, reply) -> {
                 ServerPlayer target = server.getPlayerList().getPlayer(id);
                 if (target != null) PacketDistributor.sendToPlayer(target, reply);
             });

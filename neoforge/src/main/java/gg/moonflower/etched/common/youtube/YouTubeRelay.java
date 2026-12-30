@@ -9,7 +9,7 @@ import java.util.function.Supplier;
 
 import static gg.moonflower.etched.common.youtube.YouTubePackets.*;
 
-/** Server-thread state. Listeners share a transcode, but pull at their own pace. */
+/** Owned by the server or local client tick thread. Listeners share a transcode and pull at their own pace. */
 final class YouTubeRelay {
     private static final int WINDOW = 64; // 1 MiB per active feed
 
@@ -91,6 +91,7 @@ final class YouTubeRelay {
             var listener = entry.getValue();
             Chunk chunk;
             if (tick - listener.lastProgress >= listener.timeoutTicks) {
+                com.mojang.logging.LogUtils.getLogger().warn("YouTube stream timed out after {} ticks", listener.timeoutTicks);
                 chunk = Chunk.end(FAILED);
             } else {
                 if (!listener.waiting) continue;

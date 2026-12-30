@@ -19,7 +19,7 @@ import java.util.concurrent.TimeUnit;
 
 import static gg.moonflower.etched.common.youtube.YouTubePackets.*;
 
-/** Server-only, bounded pipe from yt-dlp to FFmpeg. Never wait for a process on the game thread. */
+/** Bounded pipe from yt-dlp to FFmpeg. Never wait for a process on the game thread. */
 final class YouTubeFeed implements YouTubeRelay.Feed {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final ThreadPoolExecutor WORKERS = new ThreadPoolExecutor(0, YouTubeSettings.STREAM_LIMIT, 30, TimeUnit.SECONDS,
@@ -84,14 +84,15 @@ final class YouTubeFeed implements YouTubeRelay.Feed {
             for (Process process : processes) {
                 if (!process.waitFor(5, TimeUnit.SECONDS) || process.exitValue() != 0) {
                     if (signIn.completeOnTimeout(false, 1, TimeUnit.SECONDS).join()) {
-                        LOGGER.warn("YouTube requires sign-in for this request from the server");
+                        LOGGER.warn("YouTube blocked anonymous playback for this request");
                         return SIGN_IN;
                     }
-                    LOGGER.warn("YouTube playback failed in {}. Check the server tools and video availability.",
+                    LOGGER.warn("YouTube playback failed in {}. Check the bundled tools and video availability.",
                             process == processes.getFirst() ? "yt-dlp" : "FFmpeg");
                     return FAILED;
                 }
             }
+            if (!received) LOGGER.warn("YouTube returned no audio. Check the duration limit and video availability.");
             return received ? OK : FAILED;
         } catch (IOException | RuntimeException failure) {
             if (!closed.isDone()) LOGGER.warn("Could not run bundled YouTube tools. Check host permissions and disk space ({})",
